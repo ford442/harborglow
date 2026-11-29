@@ -113,7 +113,10 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted }: Cam
       const snapshot = buildDashboardSnapshot(nowSeconds)
       const entry = state.dashboardViews[viewportId]
       const view = resolveDashboardView(getCameraPresetById(state.dashboardPresets[viewportId]), entry, snapshot)
-      camera = stepFeedCamera(camera, view, dt, entry.smoothing)
+      // Follow off holds the last pose (the scene in the feed stays live). A
+      // promoted feed always follows so the install close-up is visible.
+      const follow = state.dashboardFollow[viewportId] !== false || state.dashboardPromotion?.viewportId === viewportId
+      if (follow || camera === null) camera = stepFeedCamera(camera, view, dt, entry.smoothing)
 
       const frame: FeedFrame = {
         camera,

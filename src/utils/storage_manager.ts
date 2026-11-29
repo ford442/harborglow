@@ -31,6 +31,9 @@ export type GameState = {
     drone?: string;
     underwater?: string;
   };
+  // Operator-cabin dashboard layout + per-feed follow (optional; validated on load)
+  dashboardLayout?: { mode?: string; order?: string[] };
+  dashboardFollow?: Record<string, boolean>;
   // Tugboat mode state
   operationMode?: 'crane' | 'tugboat' | 'walking';
   tugboatState?: {

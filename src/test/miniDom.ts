@@ -3,7 +3,7 @@
 // elements in the node test environment (the repo has no jsdom/happy-dom).
 //
 // Supports element/text creation, tree mutation, attributes, inline styles,
-// and inert event listeners. <canvas>.getContext returns null, so feed loops
+// <select>/<option> value + selected, and inert event listeners. <canvas>.getContext returns null, so feed loops
 // early-out. Not a general DOM: use it for mount/unmount bookkeeping tests.
 // =============================================================================
 
@@ -100,6 +100,31 @@ class MiniElement extends MiniNode {
   removeAttribute(name: string): void { this.attributes.delete(name) }
   hasAttribute(name: string): boolean { return this.attributes.has(name) }
   getContext(): null { return null }
+  /** Form value: an explicit `.value` write wins over the `value` attribute. */
+  private _value: string | null = null
+  private _selected = false
+  get selected(): boolean { return this._selected }
+  /** Like a single <select>: selecting an option deselects its siblings. */
+  set selected(v: boolean) {
+    if (v) {
+      let sel: MiniNode | null = this.parentNode
+      while (sel && !(sel instanceof MiniElement && sel.tagName === 'SELECT')) sel = sel.parentNode
+      if (sel instanceof MiniElement) for (const o of sel.options) o._selected = false
+    }
+    this._selected = v
+  }
+  get value(): string { return this._value ?? this.attributes.get('value') ?? '' }
+  set value(v: string) { this._value = String(v) }
+  /** <select>.options: descendant <option> elements (react-dom sets `selected` on them). */
+  get options(): MiniElement[] {
+    const out: MiniElement[] = []
+    const walk = (n: MiniNode) => {
+      if (n instanceof MiniElement && n.tagName === 'OPTION') out.push(n)
+      n.childNodes.forEach(walk)
+    }
+    walk(this)
+    return out
+  }
   focus(): void {}
   blur(): void {}
   /** Depth-first search by attribute, for assertions. */

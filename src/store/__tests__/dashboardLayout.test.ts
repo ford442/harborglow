@@ -17,6 +17,11 @@ import {
   createDefaultDashboardLayout,
   createDefaultDashboardViews,
   dashboardOrderWithCount,
+  createDefaultDashboardFollow,
+  dashboardLayoutCapacity,
+  effectiveDashboardMode,
+  parseSavedDashboardFollow,
+  parseSavedDashboardLayout,
 } from '../../systems/dashboard/dashboardLayout'
 import { MAX_DASHBOARD_VIEWS } from '../../types/CameraPreset'
 import { isDashboardPromotionTimerPending as timerPending } from '../slices/cameraSlice'
@@ -204,13 +209,49 @@ describe('dashboard install promotion', () => {
 })
 
 describe('dashboard persistence', () => {
-  it('layout, views, lock and promotion are session-only (not in the save)', () => {
+  it('views, lock and promotion are session-only; layout, follow and presets are saved', () => {
     store().promoteDashboardView({ shipId: 's1', partName: 'a' })
     const saved = getSerializableState(store()) as Record<string, unknown>
-    for (const key of ['dashboardLayout', 'dashboardViews', 'dashboardLocked', 'dashboardPromotion', 'multiviewMode']) {
+    for (const key of ['dashboardViews', 'dashboardLocked', 'dashboardPromotion', 'multiviewMode']) {
       expect(saved).not.toHaveProperty(key)
     }
-    // The existing per-viewport preset choice is still saved.
     expect(saved).toHaveProperty('dashboardPresets')
+    expect(saved).toHaveProperty('dashboardFollow')
+    // During a promotion the user's layout is saved, not the promoted one.
+    expect(saved.dashboardLayout).toEqual(DEFAULT_DASHBOARD_LAYOUT)
+  })
+})
+
+describe('2up layout, follow flag and narrow fallback', () => {
+  it('2up shows two feeds; single one; quad and focus four', () => {
+    expect(dashboardLayoutCapacity('2up')).toBe(2)
+    expect(dashboardLayoutCapacity('single')).toBe(1)
+    expect(dashboardLayoutCapacity('quad')).toBe(4)
+    expect(dashboardLayoutCapacity('focus')).toBe(4)
+    store().setDashboardLayout({ mode: '2up' })
+    expect(store().dashboardLayout.mode).toBe('2up')
+  })
+
+  it('narrow screens draw single without changing the stored mode', () => {
+    expect(effectiveDashboardMode('quad', true)).toBe('single')
+    expect(effectiveDashboardMode('quad', false)).toBe('quad')
+  })
+
+  it('setDashboardFollow toggles one feed only', () => {
+    store().setDashboardFollow('hook', false)
+    expect(store().dashboardFollow).toEqual({ crane: true, hook: false, drone: true, underwater: true })
+    store().setDashboardFollow('hook', true)
+    expect(store().dashboardFollow.hook).toBe(true)
+  })
+
+  it('saved layout/follow validation falls back to defaults', () => {
+    expect(parseSavedDashboardLayout(undefined)).toEqual(DEFAULT_DASHBOARD_LAYOUT)
+    expect(parseSavedDashboardLayout({ mode: 'hex', order: 'x' })).toEqual(DEFAULT_DASHBOARD_LAYOUT)
+    expect(parseSavedDashboardLayout({ mode: '2up', order: ['drone', 'bogus', 'drone', 'hook'] }))
+      .toEqual({ mode: '2up', order: ['drone', 'hook'] })
+    expect(parseSavedDashboardLayout({ mode: 'quad', order: [] })).toEqual({ mode: 'quad', order: DEFAULT_DASHBOARD_LAYOUT.order })
+    expect(parseSavedDashboardFollow(null)).toEqual(createDefaultDashboardFollow())
+    expect(parseSavedDashboardFollow({ hook: false, drone: 'no', extra: false }))
+      .toEqual({ crane: true, hook: false, drone: true, underwater: true })
   })
 })

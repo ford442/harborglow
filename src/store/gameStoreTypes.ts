@@ -16,13 +16,14 @@ import {
 import { economySystem } from '../systems/economySystem'
 import type {
   CameraPresetId,
+  DashboardFollow,
   DashboardLayout,
   DashboardPresets,
   DashboardViewEntry,
   DashboardViewportId,
   DashboardViews,
 } from '../types/CameraPreset'
-import { createDefaultDashboardLayout, createDefaultDashboardViews } from '../systems/dashboard/dashboardLayout'
+import { createDefaultDashboardFollow, createDefaultDashboardLayout, createDefaultDashboardViews } from '../systems/dashboard/dashboardLayout'
 import type { WaveParams } from '../systems/WaveSystem'
 import { AcousticNote } from '../systems/commsSystem'
 import { isSharedPlaybackActive } from '../systems/share/sharedPlaybackState'
@@ -135,12 +136,14 @@ interface SerializableState {
     craneRotation: number
     // Operator-cabin dashboard (docs/systems/DASHBOARD.md). cabinViewMode
     // decides whether the dashboard is shown at all; dashboardLayout arranges
-    // the feeds inside it. Layout, views, lock and promotion are session-only
-    // (not in getSerializableState); dashboardPresets is persisted.
+    // the feeds inside it. dashboardPresets, dashboardLayout and
+    // dashboardFollow are persisted; views, lock and promotion are session-only.
     underwaterIntensity: number
     dashboardPresets: DashboardPresets
     dashboardLayout: DashboardLayout
     dashboardViews: DashboardViews
+    /** Per-feed follow flag (persisted). See DashboardFollow. */
+    dashboardFollow: DashboardFollow
     /** User lock: install promotions are ignored while true. */
     dashboardLocked: boolean
     /** The single promotion slot; null when no promotion is active. */
@@ -315,6 +318,7 @@ export interface GameState extends SerializableState {
     setDashboardLayout: (patch: Partial<DashboardLayout>) => void
     setDashboardView: (viewportId: DashboardViewportId, patch: Partial<DashboardViewEntry>) => void
     setDashboardLocked: (locked: boolean) => void
+    setDashboardFollow: (viewportId: DashboardViewportId, follow: boolean) => void
     /** Returns false when ignored (user lock). Supersedes an active promotion. */
     promoteDashboardView: (request: DashboardPromotionRequest) => boolean
     /** Ends the active promotion; `restore` (default true) puts the previous layout back. */
@@ -465,6 +469,7 @@ export const defaultState: Omit<GameState, GameStateActionKey> = {
     underwaterIntensity: 1,
     dashboardPresets: DEFAULT_STORE_DASHBOARD_PRESETS,
     dashboardLayout: createDefaultDashboardLayout(),
+    dashboardFollow: createDefaultDashboardFollow(),
     dashboardViews: createDefaultDashboardViews(),
     dashboardLocked: false,
     dashboardPromotion: null,
@@ -688,6 +693,9 @@ export const getSerializableState = (state: GameState): StorageGameState => ({
     weather: state.weather,
     weatherIntensity: state.weatherIntensity,
     dashboardPresets: state.dashboardPresets,
+    // An install promotion is temporary: save the user's layout, not the promoted one.
+    dashboardLayout: state.dashboardPromotion?.previousLayout ?? state.dashboardLayout,
+    dashboardFollow: state.dashboardFollow,
     operationMode: state.operationMode,
     tugboatState: state.tugboatState,
     tugboatDockedCount: state.tugboatDockedCount,

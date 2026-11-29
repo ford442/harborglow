@@ -146,6 +146,10 @@ const GRID_TEMPLATES: Record<DashboardLayoutMode, Record<number, Pick<React.CSSP
     3: { gridTemplateColumns: '2fr 1fr', gridTemplateRows: 'repeat(2, 1fr)', gridTemplateAreas: '"s0 s1" "s0 s2"' },
     4: { gridTemplateColumns: '2fr 1fr', gridTemplateRows: 'repeat(3, 1fr)', gridTemplateAreas: '"s0 s1" "s0 s2" "s0 s3"' },
   },
+  '2up': {
+    1: { gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0"' },
+    2: { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0 s1"' },
+  },
   quad: {
     1: { gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0"' },
     2: { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0 s1"' },

@@ -15,7 +15,9 @@ const CHANGELOG = [
     art: svgDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#08111d"/><rect x="8" y="10" width="19" height="28" rx="2" fill="#00d4aa"/><rect x="30" y="10" width="10" height="8" rx="2" fill="#ff9500"/><rect x="30" y="20" width="10" height="8" rx="2" fill="#00bfff"/><rect x="30" y="30" width="10" height="8" rx="2" fill="#00aaff"/></svg>`),
     highlights: [
       'Cabin camera feeds now track real targets: hook, crane, ship, install point, orbit',
-      'Dashboard layouts: Focus, Quad and Single (HUD camera panel)',
+      'Dashboard layouts: Single, 2-Up, Quad and Main+Side (HUD camera panel), saved with your game',
+      'Pick each feed\'s camera target and toggle Follow/Hold from the HUD',
+      'Narrow screens fall back to a single feed and restore your layout when widened',
       'Installs briefly promote a close-up of the new rig to the main feed',
       'Lock the dashboard to keep your feeds exactly where you put them',
     ],

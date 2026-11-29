@@ -94,12 +94,20 @@ export interface DashboardViewEntry {
 export type DashboardViews = Record<DashboardViewportId, DashboardViewEntry>
 
 /**
- * 'focus' = big main feed + stack (the original cabin layout), 'quad' = 2×2,
- * 'single' = main feed only. `order` is slot order: order[0] is the main feed,
+ * 'focus' = big main feed + side stack ("main + side"), '2up' = two feeds side
+ * by side, 'quad' = 2×2, 'single' = main feed only. `order` is slot order: order[0] is the main feed,
  * viewports not listed stay mounted but hidden.
  */
-export type DashboardLayoutMode = 'focus' | 'quad' | 'single'
-export const DASHBOARD_LAYOUT_MODES: readonly DashboardLayoutMode[] = ['focus', 'quad', 'single']
+export type DashboardLayoutMode = 'focus' | '2up' | 'quad' | 'single'
+export const DASHBOARD_LAYOUT_MODES: readonly DashboardLayoutMode[] = ['focus', '2up', 'quad', 'single']
+
+/**
+ * Per-feed follow flag. true: the feed camera tracks its resolved target every
+ * frame (with the entry's smoothing). false: the camera holds its last pose
+ * while the scene inside the feed stays live. Independent of the preset's
+ * `mode`, which still decides *what* is tracked once follow is back on.
+ */
+export type DashboardFollow = Record<DashboardViewportId, boolean>
 
 export interface DashboardLayout {
   mode: DashboardLayoutMode

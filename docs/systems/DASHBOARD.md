@@ -11,12 +11,33 @@ extra 3D renders. 3D picture-in-picture views are Stage 2 and not built yet
 | State | Values | Owner | Meaning |
 |---|---|---|---|
 | `cabinViewMode` | `'multiview'` \| `'immersive'` | cabin `PANELS`/`IMMERSE` button, `C` key, Leva "Cabin View" | Whether the HTML dashboard is shown at all. `immersive` hides it and `MainScene` renders the 3D `ControlBooth` cab instead. |
-| `dashboardLayout.mode` | `'focus'` \| `'quad'` \| `'single'` | HUD camera panel (`hud/CameraMultiviewControls.tsx`), Leva "Dashboard" folder | How feeds are arranged *inside* the dashboard. `focus`: big main feed plus a stack (the original layout). `quad`: 2×2. `single`: main feed only. |
+| `dashboardLayout.mode` | `'focus'` \| `'2up'` \| `'quad'` \| `'single'` | HUD camera panel (`hud/CameraMultiviewControls.tsx`), Leva "Dashboard" folder | How feeds are arranged *inside* the dashboard. `focus` ("Main+Side" in the HUD): big main feed plus a stack (the original layout). `2up`: two feeds side by side. `quad`: 2×2. `single`: main feed only. |
 
 Picking a layout in the HUD camera panel also sets `cabinViewMode` to
 `'multiview'`, because a layout change is invisible while the dashboard is
 hidden. The old `multiviewMode: 'single' | 'quad'` did nothing (no reader
 rendered differently for `'quad'`). `dashboardLayout` replaces it.
+
+## HUD per-feed controls
+
+Each feed row in the HUD camera panel has:
+
+- a **target** `<select>` listing the harbor `CAMERA_PRESETS` (tug presets
+  excluded). It calls `setDashboardPreset(viewportId, presetId)`.
+- a **FOLLOW / HOLD** toggle: `dashboardFollow[viewportId]`, set with
+  `setDashboardFollow`. Follow is **independent of the preset's `mode`**. The
+  mode decides *what* the feed tracks. Follow decides *whether* the camera
+  keeps moving: with HOLD the camera keeps its last pose, and the scene inside
+  the feed (ships, spreader, lights) keeps updating. A promoted feed (install
+  auto-promotion) always follows, so the close-up is visible even when held.
+
+## Narrow screens
+
+At or below `DASHBOARD_NARROW_MAX_WIDTH` (768 px, `matchMedia` in
+`operatorCabin/useNarrowViewport.ts`), the cabin draws `single`. This is
+`effectiveDashboardMode`, a render-time choice: the stored `dashboardLayout`
+is unchanged, so a wider window brings the chosen layout and order back. The
+HUD shows a note and keeps the user's layout button highlighted.
 
 ## Where a feed's camera comes from
 
@@ -122,11 +143,21 @@ never leave it empty.
 ## Persistence
 
 The save format is versioned (`storage_manager.ts`, `_meta.version` `4.0`).
-This stage adds **no** saved fields. `dashboardLayout`, `dashboardViews`,
-`dashboardLocked` and `dashboardPromotion` are session-only and reset on
-reload and on New Game. `dashboardPresets` stays persisted as before.
-`src/store/__tests__/dashboardLayout.test.ts` asserts the session-only fields
-stay out of `getSerializableState`.
+Saved: `dashboardPresets`, `dashboardLayout` (mode + order) and
+`dashboardFollow`. The last two are optional fields, so the save version is
+still v4. A v4 save without them loads the defaults.
+`loadSavedState` validates them with `parseSavedDashboardLayout` /
+`parseSavedDashboardFollow`. An unknown mode falls back to `focus`. An order
+with no valid viewport id falls back to the default order. A non-boolean
+follow flag falls back to `true`. While an install promotion is active, the
+*previous* (user) layout is saved, not the promoted one.
+
+The save is loaded in `App.startGame` before `GameShell` (and therefore the
+cabin) mounts, so the first frame already shows the saved layout.
+
+`dashboardViews`, `dashboardLocked` and `dashboardPromotion` stay
+session-only and reset on reload and on New Game (New Game also resets the
+layout and follow flags).
 
 ## Dev controls
 
@@ -140,6 +171,14 @@ The Leva **Dashboard** folder (`scenes/mainScene/levaControls.ts`, next to
   ship.
 
 ## Stage 2 (not built): 3D picture-in-picture
+
+The feeds are live (redrawn every animation frame from the store and the crane
+kinematics), but they are schematic Canvas 2D drawings, not 3D renders. The 3D
+pass is still not built. drei `<View>` is a `WebGLRenderer` scissor technique.
+This app renders with `WebGPURenderer` plus a full-canvas `RenderPipeline`, and
+`<View>` has not been verified on that stack. The booth's `RenderTexture`
+monitors are the existing 3D precedent. A 2×2 30 fps target therefore only
+applies once Stage 2 exists.
 
 Decision notes carried forward:
 

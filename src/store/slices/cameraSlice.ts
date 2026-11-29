@@ -112,6 +112,10 @@ export const createCameraSlice: StateCreator<GameState, [], [], CameraSlice> = (
         }))
     },
 
+    setDashboardFollow: (viewportId, follow) => {
+        set((state) => ({ dashboardFollow: { ...state.dashboardFollow, [viewportId]: follow === true } }))
+    },
+
     // Locking keeps what is on screen: an active promotion stops (no restore)
     // and further promotions are ignored until unlocked.
     setDashboardLocked: (locked) => {

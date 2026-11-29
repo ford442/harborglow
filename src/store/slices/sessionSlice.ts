@@ -26,7 +26,7 @@ import { economySystem } from '../../systems/economySystem';
 import { isCameraPresetId } from '../../types/CameraPreset';
 import { importLegacyAuthoredShows } from '../../systems/lightShows/userShows';
 import { isShipType } from '../gameStoreDomainTypes';
-import { createDefaultDashboardLayout, createDefaultDashboardViews } from '../../systems/dashboard/dashboardLayout';
+import { createDefaultDashboardFollow, createDefaultDashboardLayout, createDefaultDashboardViews, parseSavedDashboardFollow, parseSavedDashboardLayout } from '../../systems/dashboard/dashboardLayout';
 
 /**
  * Light shows left the game save (they live in userShows.ts). A save written
@@ -62,6 +62,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             qualityPreset: 'high',
             dashboardPresets: DEFAULT_STORE_DASHBOARD_PRESETS,
             dashboardLayout: createDefaultDashboardLayout(),
+            dashboardFollow: createDefaultDashboardFollow(),
             dashboardViews: createDefaultDashboardViews(),
             dashboardLocked: false,
             dashboardPromotion: null,
@@ -135,6 +136,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
     loadSavedState: () => {
         const saved = loadGameState()
         if (saved) {
+            // The saved layout replaces whatever is on screen: drop any promotion timer.
+            get().endDashboardPromotion(false)
             set({
                 ships: Array.isArray(saved.ships) ? saved.ships.map((s: Ship) => ({
                     ...s,
@@ -166,6 +169,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     drone: isCameraPresetId(saved.dashboardPresets?.drone) ? saved.dashboardPresets.drone : DEFAULT_STORE_DASHBOARD_PRESETS.drone,
                     underwater: isCameraPresetId(saved.dashboardPresets?.underwater) ? saved.dashboardPresets.underwater : DEFAULT_STORE_DASHBOARD_PRESETS.underwater,
                 },
+                // Optional since save v4 (no version bump): absent or invalid → defaults.
+                dashboardLayout: parseSavedDashboardLayout(saved.dashboardLayout),
+                dashboardFollow: parseSavedDashboardFollow(saved.dashboardFollow),
+                dashboardPromotion: null,
                 operationMode: (['crane', 'tugboat', 'walking'] as const).includes((saved.operationMode ?? 'crane') as OperationMode)
                     ? ((saved.operationMode ?? 'crane') as OperationMode)
                     : 'crane',
