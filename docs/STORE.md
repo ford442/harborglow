@@ -15,7 +15,7 @@ src/store/
   slices/
     shipsSlice.ts        # fleet lifecycle, upgrades, sail schedule, per-ship music/lyrics
     craneSlice.ts        # twistlock/heater, joysticks, contracts, install queue (pose is craneKinematics)
-    cameraSlice.ts       # camera modes, spectator, multiview viewports, dashboard presets
+    cameraSlice.ts       # camera modes, spectator, dashboard layout/views/promotion, presets
     environmentSlice.ts  # time, season, weather, storm, waves, wildlife, harbor events
     economySlice.ts      # money, reputation, salvage contracts, tugboat upgrade purchases
     opsSlice.ts          # operation mode, missions, training, tugboat ops, comms

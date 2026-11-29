@@ -391,6 +391,13 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
         { anchorKey: emitterAnchorKey(lastInstall.shipId, lastInstall.partName), position: lastInstall.position },
         { color: RIG_TYPE_COLORS[lastInstall.rigType].primary },
       )
+      // The ONE dashboard auto-promotion trigger: fires once per real install
+      // (triggerInstallation returned true), UI-side, with ship + part known.
+      // The store owns layout/restore; ignored while the user has locked feeds.
+      useGameStore.getState().promoteDashboardView({
+        shipId: lastInstall.shipId,
+        partName: lastInstall.partName,
+      })
     }
   }, [lastInstall, handleInstallComplete])
 

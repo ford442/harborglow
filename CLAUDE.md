@@ -102,7 +102,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
    - **Operations**: `StormSystem.ts` (timed storm escalation with intensity), Tugboat mode (first-person vessel control with Rapier physics)
    - **Events**: `eventSystem/` (`HarborEventSystem.ts`, `harborFestival.ts` — the 3-ship light-show setlist), `dynamicEventSystem.ts` (both ticked from `bootstrap/mainSceneSystems.ts`), `wildlifeSystem.ts`, `seaEventsSystem.ts`, mission system (storm rescue)
    - **Time & Environment**: `timeSystem.ts`, `WaveSystem.ts` (FFT-based ocean), `weatherSystem.ts`
-   - **Camera/UI**: `cameraSystem.ts`, `audioVisualSync.ts`, `trainingSystem.ts`
+   - **Camera/UI**: `cameraSystem.ts`, `audioVisualSync.ts`, `trainingSystem.ts`; cabin dashboard feed resolvers + smoothing in `dashboard/` (pure; see [docs/systems/DASHBOARD.md](docs/systems/DASHBOARD.md))
    - **Light shows**: `lightShows/` (per-ship V1 cue presets migrated to V2, rig groups, perform pads) — see [docs/systems/LIGHT_SHOWS.md](docs/systems/LIGHT_SHOWS.md); untrusted input validated by `src/schemas/` (lazy-load only)
    - **Share links**: `share/` (`.hgshow` / URL-fragment show documents → spectator playback) — see [docs/systems/SHARE_LINKS.md](docs/systems/SHARE_LINKS.md)
    - **Crane**: `cranePhysics.ts` + pure `crane/craneKinematics.ts`
@@ -165,6 +165,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
 - **Crane Mode** (default): Operate dock crane to install light rigs on ships
   - Camera: Orbit, crane-cockpit (first-person in cab), crane-shoulder/top, ship views, spectator drone
   - Booth monitors in `ControlBooth` show extra camera feeds (the old 4-panel `MultiviewSystem` is archived in `scripts/archive/scenes/`)
+  - Operator-cabin dashboard (`components/operatorCabin/`): four 2D feeds, store-driven targets (`dashboardPresets` + `dashboardViews`), layouts `focus`/`quad`/`single` (`dashboardLayout`), install auto-promotion; `cabinViewMode` = dashboard vs immersive cab. See [docs/systems/DASHBOARD.md](docs/systems/DASHBOARD.md)
 - **Tugboat Mode**: First-person helm control of vessel with buoyancy physics
   - Camera: First-person from helm; mouse look + WASD throttle/steering
   - Radar sweep line in `Tugboat.tsx`; helm HUD in `components/hud/TugboatHUD.tsx`

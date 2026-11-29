@@ -100,7 +100,6 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
     const weather = useGameStore(s => s.weather)
     const lightIntensity = useGameStore(s => s.lightIntensity)
     const installedUpgrades = useGameStore(s => s.installedUpgrades)
-    const multiviewMode = useGameStore(s => s.multiviewMode)
     const underwaterIntensity = useGameStore(s => s.underwaterIntensity)
     const cabinViewMode = useGameStore(s => s.cabinViewMode)
     const operationMode = useGameStore(s => s.operationMode)
@@ -125,7 +124,6 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
     const setCurrentShip = useGameStore(s => s.setCurrentShip)
     const scheduleDeparture = useGameStore(s => s.scheduleDeparture)
     const returnToDock = useGameStore(s => s.returnToDock)
-    const setMultiviewMode = useGameStore(s => s.setMultiviewMode)
     const setUnderwaterIntensity = useGameStore(s => s.setUnderwaterIntensity)
     const setSeason = useGameStore(s => s.setSeason)
     const setWildlifeDensity = useGameStore(s => s.setWildlifeDensity)
@@ -305,8 +303,6 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
         weather,
         setWeather,
         setCurrentShip,
-        multiviewMode,
-        setMultiviewMode,
         underwaterIntensity,
         setUnderwaterIntensity,
         cabinViewMode,

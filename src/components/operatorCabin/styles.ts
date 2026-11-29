@@ -1,5 +1,7 @@
 import { GLASSMORPHISM } from '../DesignSystem';
 import React from 'react';
+import { MAX_DASHBOARD_VIEWS, type DashboardLayoutMode } from '../../types/CameraPreset';
+import { dashboardLayoutCapacity } from '../../systems/dashboard/dashboardLayout';
 // =============================================================================
 // STYLES
 // =============================================================================
@@ -126,19 +128,45 @@ export const repBarFillStyle: React.CSSProperties = {
   transition: 'width 0.3s ease'
 }
 
-export const multiviewGridStyle: React.CSSProperties = {
+// Dashboard grid. A layout switch only changes these CSS grid properties and
+// each panel's `gridArea` / `display`; every CameraPanel stays mounted.
+// Slots are named s0 (main) … s3.
+const multiviewGridBaseStyle: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: '2fr 1fr',
-  gridTemplateRows: '1fr 1fr',
-  gridTemplateAreas: `
-    "main hook"
-    "main drone"
-    "main underwater"
-  `,
   gap: '16px',
   width: 'min(95vw, 1400px)',
   height: 'min(90vh, 800px)',
   pointerEvents: 'auto',
+}
+
+const GRID_TEMPLATES: Record<DashboardLayoutMode, Record<number, Pick<React.CSSProperties, 'gridTemplateColumns' | 'gridTemplateRows' | 'gridTemplateAreas'>>> = {
+  focus: {
+    1: { gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0"' },
+    2: { gridTemplateColumns: '2fr 1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0 s1"' },
+    3: { gridTemplateColumns: '2fr 1fr', gridTemplateRows: 'repeat(2, 1fr)', gridTemplateAreas: '"s0 s1" "s0 s2"' },
+    4: { gridTemplateColumns: '2fr 1fr', gridTemplateRows: 'repeat(3, 1fr)', gridTemplateAreas: '"s0 s1" "s0 s2" "s0 s3"' },
+  },
+  quad: {
+    1: { gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0"' },
+    2: { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0 s1"' },
+    3: { gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'repeat(2, 1fr)', gridTemplateAreas: '"s0 s1" "s2 s2"' },
+    4: { gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'repeat(2, 1fr)', gridTemplateAreas: '"s0 s1" "s2 s3"' },
+  },
+  single: {
+    1: { gridTemplateColumns: '1fr', gridTemplateRows: '1fr', gridTemplateAreas: '"s0"' },
+  },
+}
+
+/** Visible feed count for a layout (order already clamped to MAX_DASHBOARD_VIEWS). */
+export function visibleDashboardCount(mode: DashboardLayoutMode, orderLength: number): number {
+  return Math.max(1, Math.min(dashboardLayoutCapacity(mode), orderLength, MAX_DASHBOARD_VIEWS))
+}
+
+export function multiviewGridStyle(mode: DashboardLayoutMode, count: number, visible: boolean): React.CSSProperties {
+  const templates = GRID_TEMPLATES[mode]
+  const n = Math.max(1, Math.min(count, MAX_DASHBOARD_VIEWS))
+  const template = templates[n] ?? templates[1]
+  return { ...multiviewGridBaseStyle, ...template, display: visible ? 'grid' : 'none' }
 }
 
 export const panelStyle: React.CSSProperties = {
@@ -220,15 +248,6 @@ export const targetCircleStyle: React.CSSProperties = {
   borderRadius: '50%',
   left: '-20px',
   top: '-20px',
-}
-
-export const depthIndicatorStyle: React.CSSProperties = {
-  position: 'absolute',
-  bottom: '10px',
-  right: '10px',
-  padding: '4px 8px',
-  background: 'rgba(0,0,0,0.5)',
-  borderRadius: '4px',
 }
 
 export const cornerAccentStyle: React.CSSProperties = {

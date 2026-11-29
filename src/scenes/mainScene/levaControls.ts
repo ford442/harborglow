@@ -29,6 +29,12 @@ import { useEnvironmentLevaControls } from './levaControlsEnvironment'
 import { useMissionLevaControls } from './levaControlsMissions'
 import { usePerformLevaControls } from './levaPerform'
 import type { LevaControlsConfig } from './types'
+import { DASHBOARD_LAYOUT_MODES, MAX_DASHBOARD_VIEWS } from '../../types/CameraPreset'
+import {
+    DEFAULT_DASHBOARD_LAYOUT,
+    dashboardOrderWithCount,
+    isDashboardLayoutMode,
+} from '../../systems/dashboard/dashboardLayout'
 
 export type { LevaControlsConfig } from './types'
 
@@ -227,6 +233,50 @@ export function useLevaControls(config: LevaControlsConfig) {
             options: ['multiview', 'immersive'],
             onChange: (mode: string) => {
                 useGameStore.getState().setCabinViewMode(mode as any)
+            }
+        },
+        // Operator-cabin dashboard (docs/systems/DASHBOARD.md). Each onChange
+        // skips when the store already holds the value, so mounting the panel
+        // never cancels a running install promotion.
+        'Dashboard Layout': {
+            value: DEFAULT_DASHBOARD_LAYOUT.mode,
+            options: [...DASHBOARD_LAYOUT_MODES],
+            folder: 'Dashboard',
+            onChange: (mode: string) => {
+                const store = useGameStore.getState()
+                if (!isDashboardLayoutMode(mode) || store.dashboardLayout.mode === mode) return
+                store.setDashboardLayout({ mode })
+            }
+        },
+        'Dashboard Views': {
+            value: DEFAULT_DASHBOARD_LAYOUT.order.length,
+            min: 1,
+            max: MAX_DASHBOARD_VIEWS,
+            step: 1,
+            folder: 'Dashboard',
+            onChange: (count: number) => {
+                const store = useGameStore.getState()
+                if (store.dashboardLayout.order.length === count) return
+                store.setDashboardLayout({ order: dashboardOrderWithCount(store.dashboardLayout.order, count) })
+            }
+        },
+        'Lock Dashboard': {
+            value: false,
+            folder: 'Dashboard',
+            onChange: (locked: boolean) => {
+                const store = useGameStore.getState()
+                if (store.dashboardLocked !== locked) store.setDashboardLocked(locked)
+            }
+        },
+        'Test Install Promotion': {
+            value: false,
+            folder: 'Dashboard',
+            onChange: (armed: boolean) => {
+                if (!armed) return
+                const store = useGameStore.getState()
+                const ship = store.ships.find(s => s.id === store.currentShipId) ?? store.ships[0]
+                const point = ship?.attachmentPoints?.[0]
+                if (ship && point) store.promoteDashboardView({ shipId: ship.id, partName: point.partName })
             }
         },
         'Underwater Intensity': {
