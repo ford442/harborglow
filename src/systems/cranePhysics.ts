@@ -1,5 +1,5 @@
 import { useGameStore } from '../store/useGameStore'
-import { getCraneKinematics } from './crane/craneKinematics'
+import { depthFromY, getCraneKinematics, trolleyFromX } from './crane/craneKinematics'
 
 export interface CraneAxes {
   leftX: number
@@ -145,8 +145,12 @@ export function stepCrane(dt: number, axes: CraneAxes = currentAxes): void {
     newTension = Math.min(50, loadTension + Math.abs(axes.leftX) * 0.1)
   }
 
+  // spreaderPos is the truth. The attachment magnet/bind, the autopilot and
+  // network patches move it without touching cableDepth/trolleyPosition, and the
+  // home pose itself has y=10 against cableDepth=15. Integrate winch and trolley
+  // input from the pose, or the first input snaps the hook back (10 → 5 m).
   if (axes.rightActive) {
-    depth = Math.max(0, Math.min(50, depth - axes.rightY * cableSpeed))
+    depth = Math.max(0, Math.min(50, depthFromY(pos.y) - axes.rightY * cableSpeed))
     pos = { ...pos, y: 20 - depth }
     if (axes.rightX !== 0) {
       rotation += axes.rightX * rotSpeed
@@ -164,23 +168,23 @@ export function stepCrane(dt: number, axes: CraneAxes = currentAxes): void {
     moved = true
   }
   if (axes.arrowUp) {
-    trolley = Math.min(1, trolley + 0.02)
+    trolley = Math.min(1, trolleyFromX(pos.x) + 0.02)
     pos = { ...pos, x: (trolley - 0.5) * 40 }
     moved = true
   }
   if (axes.arrowDown) {
-    trolley = Math.max(0, trolley - 0.02)
+    trolley = Math.max(0, trolleyFromX(pos.x) - 0.02)
     pos = { ...pos, x: (trolley - 0.5) * 40 }
     moved = true
   }
   if (axes.winchIn) {
-    depth = Math.max(0, depth - cableSpeed)
+    depth = Math.max(0, depthFromY(pos.y) - cableSpeed)
     pos = { ...pos, y: 20 - depth }
     moved = true
     newTension = Math.min(50, newTension + 0.1)
   }
   if (axes.winchOut) {
-    depth = Math.min(50, depth + cableSpeed)
+    depth = Math.min(50, depthFromY(pos.y) + cableSpeed)
     pos = { ...pos, y: 20 - depth }
     moved = true
     newTension = Math.max(0, newTension - 0.05)

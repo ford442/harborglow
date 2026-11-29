@@ -7,14 +7,16 @@ import { CommitProfiler } from '../rendering/CommitProfiler'
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
-import { getCraneKinematics } from '../systems/crane/craneKinematics'
+import { getCraneKinematics, moveSpreaderTo } from '../systems/crane/craneKinematics'
 import {
   useAttachmentSystem,
   InstallationEvent,
   findBindCandidate,
   triggerInstallation,
   calculateAttachmentState,
+  isBindTargetLive,
   isPointUpgraded,
+  stepMagnet,
   RIG_TYPE_COLORS,
 } from '../systems/attachmentSystem'
 import { useScreenShake } from '../hooks/useScreenShake'
@@ -144,7 +146,7 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
     swaySystem.triggerSettling(config)
   }, [config, triggerLockShake])
 
-  useFrame((state, delta) => {
+  const stepAttachment = (state: { clock: { elapsedTime: number } }, delta: number) => {
     const store = useGameStore.getState()
     if (store.multiplayerRole === 'spectator') return
 
@@ -160,14 +162,14 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
       const vz = (spreader.z - prevSpreaderForVelRef.current.z) / dt
       spreaderVelRef.current = { x: vx, z: vz }
     }
-    prevSpreaderForVelRef.current = { ...spreader }
 
     const releaseDistance = attachmentConfig.snapRadius * attachmentConfig.releaseHysteresis
     if (stickyTargetRef.current) {
       const stickyDist = distance3D(stickyTargetRef.current.position, spreader)
       if (
         stickyDist > releaseDistance
-        || isPointUpgraded(stickyTargetRef.current.shipId, stickyTargetRef.current.partName)
+        // Upgraded, or its ship sailed off / was removed: don't hold the hook on empty air.
+        || !isBindTargetLive(store.ships, stickyTargetRef.current.shipId, stickyTargetRef.current.partName)
       ) {
         stickyTargetRef.current = null
       }
@@ -205,7 +207,7 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
           ),
         )
 
-        const { worldDeltaX, worldDeltaZ } = swaySystem.applyMagneticGuidance(
+        const { worldDeltaX, worldDeltaZ } = stepMagnet(
           offsetX,
           offsetZ,
           dt,
@@ -214,7 +216,7 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
         )
 
         if (worldDeltaX !== 0 || worldDeltaZ !== 0) {
-          getCraneKinematics().setSpreaderPos({
+          moveSpreaderTo({
             x: spreader.x + worldDeltaX,
             y: spreader.y,
             z: spreader.z + worldDeltaZ,
@@ -245,7 +247,6 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
         triggerInstallation(candidate.shipId, candidate.partName, candidate.position, (event) => {
           setLastInstall(event)
         })
-        setLastInstall(candidate)
         stickyTargetRef.current = null
         return
       }
@@ -267,7 +268,14 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
       swaySystem.clearMagneticGuidance()
     }
 
-    if (isBindingRef.current && !candidate) {
+    // A bind ends when the operator lets go (twistlock off, or yanks away faster
+    // than captureVelocity) or when its target vanished / was installed by
+    // someone else while we were pulling towards it.
+    const bound = bindCandidateRef.current
+    if (
+      isBindingRef.current
+      && (!candidate || !bound || !isBindTargetLive(store.ships, bound.shipId, bound.partName))
+    ) {
       isBindingRef.current = false
       bindCandidateRef.current = null
       prevSpreaderPosRef.current = null
@@ -284,7 +292,7 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
       const target = bindCandidateRef.current.position
       const start = prevSpreaderPosRef.current
 
-      getCraneKinematics().setSpreaderPos({
+      moveSpreaderTo({
         x: start.x + (target[0] - start.x) * t,
         y: start.y + (target[1] - start.y) * t,
         z: start.z + (target[2] - start.z) * t,
@@ -299,7 +307,6 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
             setLastInstall(event)
           },
         )
-        setLastInstall(bindCandidateRef.current)
         isBindingRef.current = false
         bindCandidateRef.current = null
         prevSpreaderPosRef.current = null
@@ -307,6 +314,17 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
         stickyTargetRef.current = null
       }
     }
+  }
+
+  useFrame((state, delta) => {
+    stepAttachment(state, delta)
+    // Snapshot AFTER this frame's own magnet/bind writes. The next frame's speed
+    // estimate then only sees motion made by the operator / sim. Measured before
+    // the writes it counted the bind's own 150 ms glide (up to ~20 m/s) as
+    // "too fast", cancelled the bind, re-armed it a frame later and fired the lock
+    // cue again — a stutter of cancel/re-bind pairs and ~8 lock sounds per grab.
+    const p = getCraneKinematics().spreaderPos
+    prevSpreaderForVelRef.current = { x: p.x, y: p.y, z: p.z }
   })
 
   useEffect(() => {

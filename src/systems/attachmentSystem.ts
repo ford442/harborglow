@@ -269,6 +269,36 @@ export function getVisibleAttachmentPoints(
   return points
 }
 
+/**
+ * Largest step the magnet spring is integrated with. springStep is explicit in
+ * velocity, so its damping term (c = 2·ζ·2π·f ≈ 43 s⁻¹ at the defaults) is only
+ * stable for dt < 2/c ≈ 0.047 s: one 0.05 s frame diverged and one 0.033 s frame
+ * rang. Substepping makes the pull identical at 144, 60 and 20 fps.
+ */
+export const MAGNET_MAX_STEP = 1 / 120
+
+/**
+ * Advance the magnetic pull by one frame and return the XZ displacement to apply
+ * to the spreader. `offset*` is target − spreader at the start of the frame.
+ */
+export function stepMagnet(
+  offsetX: number,
+  offsetZ: number,
+  dt: number,
+  config: AttachmentSystemConfig,
+  inputMagnitude: number,
+): { worldDeltaX: number; worldDeltaZ: number } {
+  let dx = 0
+  let dz = 0
+  for (let remaining = dt; remaining > 1e-9; remaining -= MAGNET_MAX_STEP) {
+    const h = Math.min(remaining, MAGNET_MAX_STEP)
+    const step = swaySystem.applyMagneticGuidance(offsetX - dx, offsetZ - dz, h, config, inputMagnitude)
+    dx += step.worldDeltaX
+    dz += step.worldDeltaZ
+  }
+  return { worldDeltaX: dx, worldDeltaZ: dz }
+}
+
 // Installation event type
 export interface InstallationEvent {
   shipId: string
@@ -280,17 +310,22 @@ export interface InstallationEvent {
 }
 
 // Trigger installation
-/** Triggers an installation event and binds part to ship. */
+/**
+ * Triggers an installation event and binds part to ship.
+ * Returns false (and does nothing, no `onComplete`) when the ship is gone or the
+ * point is already installed, so callers never celebrate or pay out for an
+ * install that did not happen. `installUpgrade` itself does not de-duplicate.
+ */
 export function triggerInstallation(
   shipId: string,
   partName: string,
   position: [number, number, number],
   onComplete?: (event: InstallationEvent) => void
-): void {
+): boolean {
   const state = useGameStore.getState()
   const ship = state.ships.find(s => s.id === shipId)
   
-  if (!ship) return
+  if (!ship || isPointUpgraded(shipId, partName)) return false
   
   // Measured install quality for reputation. Time runs from the twistlock
   // engaging (load picked) to this moment; sway is the live load magnitude.
@@ -321,10 +356,19 @@ export function triggerInstallation(
   // })
   
   onComplete?.(event)
+  return true
+}
+
+/** True while `partName` still exists on `shipId` and has not been installed. */
+export function isBindTargetLive(ships: Ship[], shipId: string, partName: string): boolean {
+  const ship = ships.find(s => s.id === shipId)
+  return !!ship
+    && !!ship.attachmentPoints?.some(p => p.partName === partName)
+    && !isPointUpgraded(shipId, partName)
 }
 
 // Find a bind candidate without triggering installation
-/** Finds a valid candidate to bind to based on distance and configuration without triggering the install. */
+/** Finds the nearest valid candidate within installDistance, without triggering the install. */
 export function findBindCandidate(
   ships: Ship[],
   cranePosition: { x: number; y: number; z: number },
@@ -332,6 +376,11 @@ export function findBindCandidate(
   config: AttachmentSystemConfig
 ): InstallationEvent | null {
   if (!twistlockEngaged) return null
+
+  // Nearest wins (not first-in-list): it is the point the magnet is pulling
+  // towards, so the bind lands where the operator is looking.
+  let best: InstallationEvent | null = null
+  let bestDistance = config.installDistance
 
   for (const ship of ships) {
     for (const point of ship.attachmentPoints || []) {
@@ -343,8 +392,9 @@ export function findBindCandidate(
 
       const distance = distance3D(pointWorldPos, [cranePosition.x, cranePosition.y, cranePosition.z])
 
-      if (distance <= config.installDistance && !isPointUpgraded(ship.id, point.partName)) {
-        return {
+      if (distance <= bestDistance && !isPointUpgraded(ship.id, point.partName)) {
+        bestDistance = distance
+        best = {
           shipId: ship.id,
           partName: point.partName,
           position: pointWorldPos,
@@ -357,7 +407,7 @@ export function findBindCandidate(
     }
   }
 
-  return null
+  return best
 }
 
 // Check for installation trigger (call this in game loop)
