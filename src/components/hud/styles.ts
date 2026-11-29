@@ -282,6 +282,9 @@ export const cameraControlsContainerStyle: React.CSSProperties = {
   alignItems: 'center',
   transition: 'transform 0.3s ease',
   pointerEvents: 'auto',
+  // Above the operator-cabin dashboard (zIndex 100, same HUD stacking context),
+  // which otherwise covers this panel while the feeds are shown.
+  zIndex: 110,
 }
 
 export const cameraToggleButtonStyle: React.CSSProperties = {
@@ -382,16 +385,6 @@ export const cameraFeedStatusStyle: React.CSSProperties = {
   width: '6px',
   height: '6px',
   borderRadius: '50%',
-}
-
-export const cameraFeedPlaceholderStyle: React.CSSProperties = {
-  height: '40px',
-  borderRadius: '4px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontSize: '16px',
-  opacity: 0.5,
 }
 
 // Crane Control Indicators styles

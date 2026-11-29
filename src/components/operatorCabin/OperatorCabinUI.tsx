@@ -5,6 +5,8 @@ import { SHIP_COLORS } from '../DesignSystem';
 import { useCompletionGlow } from '../../hooks/useCompletionGlow';
 import { CameraPanel, OperatorStatusPanel, type CameraFeedConfig } from './panels';
 import * as styles from './styles';
+import { useNarrowViewport } from './useNarrowViewport';
+import { effectiveDashboardMode } from '../../systems/dashboard/dashboardLayout';
 
 const LightShowDesk = lazy(() => import('./LightShowDesk'))
 
@@ -33,7 +35,11 @@ export function OperatorCabinUI({ onOpenTraining, onOpenShop }: OperatorCabinUIP
   const dashboardLocked = useGameStore((state) => state.dashboardLocked)
   const setDashboardLocked = useGameStore((state) => state.setDashboardLocked)
   const promotedViewport = useGameStore((state) => state.dashboardPromotion?.viewportId ?? null)
-  const visibleCount = styles.visibleDashboardCount(layout.mode, layout.order.length)
+  // Narrow screens draw only the main feed; the stored layout is untouched so
+  // it comes back on a wider screen.
+  const narrow = useNarrowViewport()
+  const mode = effectiveDashboardMode(layout.mode, narrow)
+  const visibleCount = styles.visibleDashboardCount(mode, layout.order.length)
 
   // Leaving the cabin (crane mode off, spectator, unmount) ends any install
   // promotion: its restore timer is cleared and the user's layout comes back.
@@ -113,7 +119,7 @@ export function OperatorCabinUI({ onOpenTraining, onOpenShop }: OperatorCabinUIP
       {/* Camera dashboard. Always mounted: a layout or cabin-view switch only
           changes CSS (grid template, panel display/gridArea), never remounts
           the panels or their canvases. */}
-      <div style={styles.multiviewGridStyle(layout.mode, visibleCount, viewMode === 'multiview')}>
+      <div style={styles.multiviewGridStyle(mode, visibleCount, viewMode === 'multiview')}>
         {CAMERA_FEEDS.map((feed) => {
           const slot = layout.order.indexOf(feed.id)
           const visible = viewMode === 'multiview' && slot !== -1 && slot < visibleCount

@@ -59,6 +59,7 @@ export type CameraSlice = Pick<
     | 'setDashboardLayout'
     | 'setDashboardView'
     | 'setDashboardLocked'
+    | 'setDashboardFollow'
     | 'promoteDashboardView'
     | 'endDashboardPromotion'
     | 'pushViewportHistory'

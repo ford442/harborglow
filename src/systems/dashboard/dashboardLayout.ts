@@ -6,6 +6,7 @@ import {
   DASHBOARD_LAYOUT_MODES,
   DASHBOARD_VIEWPORT_IDS,
   MAX_DASHBOARD_VIEWS,
+  type DashboardFollow,
   type DashboardLayout,
   type DashboardLayoutMode,
   type DashboardViewEntry,
@@ -37,6 +38,13 @@ export const DEFAULT_DASHBOARD_VIEWS: DashboardViews = {
   hook: entry(8),
   drone: entry(2),
   underwater: entry(3),
+}
+
+/** Below this viewport width the dashboard shows only the main feed. */
+export const DASHBOARD_NARROW_MAX_WIDTH = 768
+
+export function createDefaultDashboardFollow(): DashboardFollow {
+  return { crane: true, hook: true, drone: true, underwater: true }
 }
 
 export function createDefaultDashboardLayout(): DashboardLayout {
@@ -92,7 +100,37 @@ export function promoteInOrder(order: ReadonlyArray<DashboardViewportId>, viewpo
 
 /** Feeds a layout mode can show at once. */
 export function dashboardLayoutCapacity(mode: DashboardLayoutMode): number {
-  return mode === 'single' ? 1 : MAX_DASHBOARD_VIEWS
+  if (mode === 'single') return 1
+  if (mode === '2up') return 2
+  return MAX_DASHBOARD_VIEWS
+}
+
+/** The mode actually drawn: narrow screens fall back to 'single' without touching the stored layout. */
+export function effectiveDashboardMode(mode: DashboardLayoutMode, narrow: boolean): DashboardLayoutMode {
+  return narrow ? 'single' : mode
+}
+
+/** Validate a saved layout; anything unusable falls back to the default. */
+export function parseSavedDashboardLayout(saved: unknown): DashboardLayout {
+  const fallback = createDefaultDashboardLayout()
+  if (!saved || typeof saved !== 'object') return fallback
+  const s = saved as { mode?: unknown; order?: unknown }
+  return {
+    mode: isDashboardLayoutMode(s.mode) ? s.mode : fallback.mode,
+    // No usable viewport id at all → the default order, not a lone fallback feed.
+    order: Array.isArray(s.order) && s.order.some(isDashboardViewportId) ? clampDashboardOrder(s.order) : fallback.order,
+  }
+}
+
+/** Validate saved follow flags; missing or non-boolean entries default to true. */
+export function parseSavedDashboardFollow(saved: unknown): DashboardFollow {
+  const out = createDefaultDashboardFollow()
+  if (!saved || typeof saved !== 'object') return out
+  const s = saved as Record<string, unknown>
+  for (const id of DASHBOARD_VIEWPORT_IDS) {
+    if (typeof s[id] === 'boolean') out[id] = s[id] as boolean
+  }
+  return out
 }
 
 export function normalizeDashboardLayout(

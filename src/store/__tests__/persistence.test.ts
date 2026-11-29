@@ -162,6 +162,43 @@ describe('store persistence', () => {
     expect(useGameStore.getState().ships[0].type).toBe('cruise')
   })
 
+  it('round-trips dashboard layout, follow flags and feed targets', () => {
+    const store = useGameStore.getState()
+    store.setDashboardLayout({ mode: '2up', order: ['drone', 'crane'] })
+    store.setDashboardFollow('drone', false)
+    store.setDashboardPreset('crane', 'orbit-overview')
+    const saved = flushSave()
+    expect(saved.dashboardLayout).toEqual({ mode: '2up', order: ['drone', 'crane'] })
+    expect(saved.dashboardFollow).toEqual({ crane: true, hook: true, drone: false, underwater: true })
+
+    store.resetGame()
+    expect(useGameStore.getState().dashboardLayout.mode).toBe('focus')
+    loadGameState.mockReturnValue(saved)
+    useGameStore.getState().loadSavedState()
+    const s = useGameStore.getState()
+    expect(s.dashboardLayout).toEqual({ mode: '2up', order: ['drone', 'crane'] })
+    expect(s.dashboardFollow.drone).toBe(false)
+    expect(s.dashboardPresets.crane).toBe('orbit-overview')
+  })
+
+  it('invalid or missing saved dashboard fields load as defaults', () => {
+    loadGameState.mockReturnValue({
+      ships: [], craneUpgrades: [], musicEnabled: true,
+      dashboardLayout: { mode: 'octo', order: ['nope'] },
+      dashboardFollow: { crane: 'yes', hook: 0 },
+    })
+    useGameStore.getState().loadSavedState()
+    let s = useGameStore.getState()
+    expect(s.dashboardLayout).toEqual({ mode: 'focus', order: ['crane', 'hook', 'drone', 'underwater'] })
+    expect(s.dashboardFollow).toEqual({ crane: true, hook: true, drone: true, underwater: true })
+
+    // A pre-existing v4 save with no dashboard fields at all.
+    loadGameState.mockReturnValue({ ships: [], craneUpgrades: [], musicEnabled: true })
+    useGameStore.getState().loadSavedState()
+    s = useGameStore.getState()
+    expect(s.dashboardLayout).toEqual({ mode: 'focus', order: ['crane', 'hook', 'drone', 'underwater'] })
+  })
+
   it('excludes ephemeral frame state from the serialized payload', () => {
     const store = useGameStore.getState()
     store.setTwistlockEngaged(true)
