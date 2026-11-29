@@ -20,8 +20,6 @@ export interface LevaControlsConfig {
     weather: string
     setWeather: (weather: any) => void
     setCurrentShip: (id: string | null) => void
-    multiviewMode: string
-    setMultiviewMode: (mode: 'single' | 'quad') => void
     underwaterIntensity: number
     setUnderwaterIntensity: (intensity: number) => void
     cabinViewMode: string

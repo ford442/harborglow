@@ -69,7 +69,6 @@ export type HarborEventType =
 export type WildlifeType = 'humpback_whale' | 'great_white_shark' | 'bottlenose_dolphin' | 'bioluminescent_plankton'
 export type Season = 'spring' | 'summer' | 'fall' | 'winter'
 export type QualityPreset = 'low' | 'medium' | 'high'
-export type MultiviewMode = 'single' | 'quad'
 export type HarborType = 'norway' | 'singapore' | 'dubai' | 'rotterdam' | 'yokohama' | 'longbeach' | 'santos'
 
 // -------------------------------------------------------------------------

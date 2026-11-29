@@ -644,9 +644,9 @@ type CameraMode = 'orbit' | 'crane-cockpit' | 'crane-shoulder' | 'crane-top' |
                   'ship-low' | 'ship-aerial' | 'ship-water' | 'ship-rig' |
                   'spectator' | 'transition' | 'crane' | 'booth'
 
-// Dashboard / multiview
-type CabinViewMode = 'multiview' | 'immersive'
-type MultiviewMode = 'single' | 'quad'
+// Dashboard / multiview (docs/systems/DASHBOARD.md)
+type CabinViewMode = 'multiview' | 'immersive'          // dashboard shown at all?
+type DashboardLayoutMode = 'focus' | 'quad' | 'single'  // arrangement inside it
 type DashboardViewportId = 'crane' | 'hook' | 'drone' | 'underwater'
 type CameraPresetId = 'orbit-overview' | 'gantry-top-down' | 'cable-tip-follow' |
                       'dock-level' | 'drone-chase' | 'ship-interior'

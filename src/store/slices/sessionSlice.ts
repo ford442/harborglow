@@ -26,6 +26,7 @@ import { economySystem } from '../../systems/economySystem';
 import { isCameraPresetId } from '../../types/CameraPreset';
 import { importLegacyAuthoredShows } from '../../systems/lightShows/userShows';
 import { isShipType } from '../gameStoreDomainTypes';
+import { createDefaultDashboardLayout, createDefaultDashboardViews } from '../../systems/dashboard/dashboardLayout';
 
 /**
  * Light shows left the game save (they live in userShows.ts). A save written
@@ -35,8 +36,10 @@ function migrateLegacyShows(raw: unknown): void {
     void importLegacyAuthoredShows(raw, isShipType);
 }
 
-export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> = (set) => ({
+export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> = (set, get) => ({
     resetGame: () => {
+        // Drop any pending dashboard promotion timer; the layout is reset below.
+        get().endDashboardPromotion(false)
         // New Game wipes progress, not authored shows: rescue any the old save still holds.
         try {
             migrateLegacyShows((loadGameState() as StorageGameState | null)?.authoredShows)
@@ -58,6 +61,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             weatherIntensity: 0.5,
             qualityPreset: 'high',
             dashboardPresets: DEFAULT_STORE_DASHBOARD_PRESETS,
+            dashboardLayout: createDefaultDashboardLayout(),
+            dashboardViews: createDefaultDashboardViews(),
+            dashboardLocked: false,
+            dashboardPromotion: null,
             viewportCameras: {
                 crane: { history: [], historyIndex: -1, pinned: [] },
                 hook: { history: [], historyIndex: -1, pinned: [] },

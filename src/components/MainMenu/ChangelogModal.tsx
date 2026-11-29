@@ -10,6 +10,17 @@ function svgDataUri(svg: string) {
 
 const CHANGELOG = [
   {
+    version: 'Unreleased',
+    date: 'November 2026',
+    art: svgDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#08111d"/><rect x="8" y="10" width="19" height="28" rx="2" fill="#00d4aa"/><rect x="30" y="10" width="10" height="8" rx="2" fill="#ff9500"/><rect x="30" y="20" width="10" height="8" rx="2" fill="#00bfff"/><rect x="30" y="30" width="10" height="8" rx="2" fill="#00aaff"/></svg>`),
+    highlights: [
+      'Cabin camera feeds now track real targets: hook, crane, ship, install point, orbit',
+      'Dashboard layouts: Focus, Quad and Single (HUD camera panel)',
+      'Installs briefly promote a close-up of the new rig to the main feed',
+      'Lock the dashboard to keep your feeds exactly where you put them',
+    ],
+  },
+  {
     version: 'v2.0.0',
     date: 'May 2026',
     releaseUrl: 'https://github.com/ford442/harborglow/releases/tag/v2.0.0',

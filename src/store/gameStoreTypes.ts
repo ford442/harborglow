@@ -14,7 +14,15 @@ import {
   TrainingModuleId,
 } from '../systems/trainingSystem'
 import { economySystem } from '../systems/economySystem'
-import type { CameraPresetId, DashboardPresets, DashboardViewportId } from '../types/CameraPreset'
+import type {
+  CameraPresetId,
+  DashboardLayout,
+  DashboardPresets,
+  DashboardViewEntry,
+  DashboardViewportId,
+  DashboardViews,
+} from '../types/CameraPreset'
+import { createDefaultDashboardLayout, createDefaultDashboardViews } from '../systems/dashboard/dashboardLayout'
 import type { WaveParams } from '../systems/WaveSystem'
 import { AcousticNote } from '../systems/commsSystem'
 import { isSharedPlaybackActive } from '../systems/share/sharedPlaybackState'
@@ -43,7 +51,6 @@ import {
   HarborEventType,
   Season,
   QualityPreset,
-  MultiviewMode,
   HarborType,
   CameraTransform,
   Ship,
@@ -80,6 +87,26 @@ export const DEFAULT_STORE_DASHBOARD_PRESETS: DashboardPresets = {
     underwater: 'dock-level'
 }
 
+interface DashboardPromotionRequest {
+    /** Defaults to DASHBOARD_PROMOTION_VIEWPORT. */
+    viewportId?: DashboardViewportId
+    shipId: string
+    partName: string
+    /** Defaults to DASHBOARD_PROMOTION_MS. */
+    durationMs?: number
+}
+
+/** Active install promotion. `previous*` is what restore puts back. */
+interface DashboardPromotion {
+    viewportId: DashboardViewportId
+    shipId: string
+    partName: string
+    /** Date.now() when the restore timer fires (UI clock, not sim). */
+    endsAt: number
+    previousLayout: DashboardLayout
+    previousView: DashboardViewEntry
+}
+
 // Serializable state matching storage_manager GameState
 interface SerializableState {
     ships: Ship[]
@@ -106,10 +133,18 @@ interface SerializableState {
     installAttemptStartedAt: number | null
     craneHeight: number
     craneRotation: number
-    // Multiview system
-    multiviewMode: MultiviewMode
+    // Operator-cabin dashboard (docs/systems/DASHBOARD.md). cabinViewMode
+    // decides whether the dashboard is shown at all; dashboardLayout arranges
+    // the feeds inside it. Layout, views, lock and promotion are session-only
+    // (not in getSerializableState); dashboardPresets is persisted.
     underwaterIntensity: number
     dashboardPresets: DashboardPresets
+    dashboardLayout: DashboardLayout
+    dashboardViews: DashboardViews
+    /** User lock: install promotions are ignored while true. */
+    dashboardLocked: boolean
+    /** The single promotion slot; null when no promotion is active. */
+    dashboardPromotion: DashboardPromotion | null
     viewportCameras: Record<DashboardViewportId, ViewportCameraState>
     focusedViewport: DashboardViewportId | null
     // Wildlife and sea events
@@ -276,8 +311,14 @@ export interface GameState extends SerializableState {
     upgradeShipVersion: (shipId: string) => Promise<void>  // Full Structural Overhaul
     setWeather: (weather: WeatherState) => void  // Weather system
     setQualityPreset: (preset: QualityPreset) => void  // Quality preset
-    // Multiview system
-    setMultiviewMode: (mode: MultiviewMode) => void
+    // Operator-cabin dashboard
+    setDashboardLayout: (patch: Partial<DashboardLayout>) => void
+    setDashboardView: (viewportId: DashboardViewportId, patch: Partial<DashboardViewEntry>) => void
+    setDashboardLocked: (locked: boolean) => void
+    /** Returns false when ignored (user lock). Supersedes an active promotion. */
+    promoteDashboardView: (request: DashboardPromotionRequest) => boolean
+    /** Ends the active promotion; `restore` (default true) puts the previous layout back. */
+    endDashboardPromotion: (restore?: boolean) => void
     setUnderwaterIntensity: (intensity: number) => void
     setDashboardPreset: (viewportId: DashboardViewportId, presetId: CameraPresetId) => void
     // Viewport-local camera history stack (Alt A)
@@ -421,9 +462,12 @@ export const defaultState: Omit<GameState, GameStateActionKey> = {
     iceBuildup: 0.3,
     boothTier: 1,
     currentHarbor: 'rotterdam', // Default harbor
-    multiviewMode: 'single' as MultiviewMode,
     underwaterIntensity: 1,
     dashboardPresets: DEFAULT_STORE_DASHBOARD_PRESETS,
+    dashboardLayout: createDefaultDashboardLayout(),
+    dashboardViews: createDefaultDashboardViews(),
+    dashboardLocked: false,
+    dashboardPromotion: null,
     viewportCameras: {
         crane: { history: [], historyIndex: -1, pinned: [] },
         hook: { history: [], historyIndex: -1, pinned: [] },

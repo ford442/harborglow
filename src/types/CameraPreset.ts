@@ -49,3 +49,59 @@ export const CAMERA_PRESET_IDS: CameraPresetId[] = [
 
 export const isCameraPresetId = (value: unknown): value is CameraPresetId =>
   typeof value === 'string' && CAMERA_PRESET_IDS.includes(value as CameraPresetId)
+
+// =============================================================================
+// DASHBOARD VIEWS (operator cabin multiview feeds)
+//
+// A dashboard viewport's camera = its CameraPreset (DashboardPresets, picked via
+// setDashboardPreset) + a DashboardViewEntry saying WHAT the preset is relative
+// to. The preset supplies offset / look offset / fov; the entry picks the
+// target resolver (systems/dashboard/dashboardTargets.ts) and may override fov,
+// offset and smoothing. See docs/systems/DASHBOARD.md.
+// =============================================================================
+
+export const DASHBOARD_VIEWPORT_IDS: readonly DashboardViewportId[] = ['crane', 'hook', 'drone', 'underwater']
+
+/**
+ * Most feeds the dashboard shows at once. Store actions clamp the layout order
+ * to this. Stage 2 (3D picture-in-picture) reuses it as its render-target cap.
+ */
+export const MAX_DASHBOARD_VIEWS = 4
+
+/** What a feed tracks. `null` on an entry means "derive from the preset's mode". */
+export type DashboardTargetResolverId =
+  | 'hook'          // spreader pose
+  | 'crane'         // ground under the trolley, offset rotated with the crane
+  | 'ship'          // a ship (entry.shipId, or the current ship)
+  | 'install-point' // an attachment point on a ship (entry.shipId + entry.partName)
+  | 'orbit'         // circles a ship (or the harbor centre when none)
+  | 'free'          // world-static, relative to the harbor origin
+
+export interface DashboardViewEntry {
+  resolver: DashboardTargetResolverId | null
+  /** Ship for 'ship' / 'install-point' / 'orbit'; null = current ship. */
+  shipId: string | null
+  /** Attachment point for 'install-point'. */
+  partName: string | null
+  /** Overrides the preset's fov when set (degrees). */
+  fov: number | null
+  /** Overrides the preset's camera offset when set. */
+  offset: [number, number, number] | null
+  /** Exponential follow rate in 1/s; 0 snaps every frame. */
+  smoothing: number
+}
+
+export type DashboardViews = Record<DashboardViewportId, DashboardViewEntry>
+
+/**
+ * 'focus' = big main feed + stack (the original cabin layout), 'quad' = 2×2,
+ * 'single' = main feed only. `order` is slot order: order[0] is the main feed,
+ * viewports not listed stay mounted but hidden.
+ */
+export type DashboardLayoutMode = 'focus' | 'quad' | 'single'
+export const DASHBOARD_LAYOUT_MODES: readonly DashboardLayoutMode[] = ['focus', 'quad', 'single']
+
+export interface DashboardLayout {
+  mode: DashboardLayoutMode
+  order: DashboardViewportId[]
+}

@@ -1,9 +1,10 @@
 // =============================================================================
-// CAMERA MULTIVIEW CONTROLS - Camera view toggles
+// CAMERA MULTIVIEW CONTROLS - dashboard layout picker
 // =============================================================================
 
 import { useState } from 'react'
 import { useGameStore } from '../../store/useGameStore'
+import type { DashboardLayoutMode, DashboardViewportId } from '../../types/CameraPreset'
 import {
   cameraControlsContainerStyle,
   cameraToggleButtonStyle,
@@ -21,53 +22,82 @@ import {
   cameraFeedPlaceholderStyle,
 } from './styles'
 
+// Picks the operator-cabin dashboard LAYOUT (how feeds are arranged).
+// cabinViewMode decides whether the dashboard is shown at all, so choosing a
+// layout here also switches the cabin to 'multiview' — otherwise the click
+// would change nothing visible. See docs/systems/DASHBOARD.md.
+const LAYOUTS: ReadonlyArray<{ id: DashboardLayoutMode; label: string; icon: string }> = [
+  { id: 'focus', label: 'Focus', icon: '📺' },
+  { id: 'quad', label: 'Quad', icon: '🎬' },
+  { id: 'single', label: 'Single', icon: '🖥️' },
+]
+
+const FEEDS: ReadonlyArray<{ id: DashboardViewportId; label: string; icon: string; color: string }> = [
+  { id: 'crane', label: 'Crane Cab', icon: '🎮', color: '#00d4aa' },
+  { id: 'hook', label: 'Hook Cam', icon: '🏗️', color: '#ff9500' },
+  { id: 'drone', label: 'Drone', icon: '🚁', color: '#00bfff' },
+  { id: 'underwater', label: 'Underwater', icon: '🌊', color: '#00aaff' },
+]
+
 export default function CameraMultiviewControls() {
-  const multiviewMode = useGameStore(state => state.multiviewMode)
-  const setMultiviewMode = useGameStore(state => state.setMultiviewMode)
+  const layout = useGameStore(state => state.dashboardLayout)
+  const cabinViewMode = useGameStore(state => state.cabinViewMode)
   const [isExpanded, setIsExpanded] = useState(false)
-  
-  const cameras = [
-    { id: 'single', label: 'Main', icon: '📺' },
-    { id: 'quad', label: 'Quad', icon: '🎬' },
-  ] as const
-  
+
+  const selectLayout = (mode: DashboardLayoutMode) => {
+    const store = useGameStore.getState()
+    store.setDashboardLayout({ mode })
+    if (store.cabinViewMode !== 'multiview') store.setCabinViewMode('multiview')
+  }
+
+  const showing = cabinViewMode === 'multiview'
+  const visible = new Set(layout.mode === 'single' ? layout.order.slice(0, 1) : layout.order)
+
   return (
     <div style={{
       ...cameraControlsContainerStyle,
       transform: isExpanded ? 'translateX(0)' : 'translateX(calc(100% - 50px))',
     }}>
-      <button 
+      <button
         style={cameraToggleButtonStyle}
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <span style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0)' }}>◀</span>
       </button>
-      
+
       <div style={cameraPanelStyle}>
-        <div style={cameraPanelHeaderStyle}>Camera Views</div>
-        
+        <div style={cameraPanelHeaderStyle}>Dashboard Layout</div>
+
         <div style={cameraButtonsStyle}>
-          {cameras.map(cam => (
-            <button
-              key={cam.id}
-              style={{
-                ...cameraButtonStyle,
-                background: multiviewMode === cam.id ? 'rgba(0,212,170,0.3)' : 'rgba(255,255,255,0.05)',
-                borderColor: multiviewMode === cam.id ? '#00d4aa' : 'rgba(255,255,255,0.1)',
-              }}
-              onClick={() => setMultiviewMode(cam.id as 'single' | 'quad')}
-            >
-              <span style={cameraButtonIconStyle}>{cam.icon}</span>
-              <span style={cameraButtonLabelStyle}>{cam.label}</span>
-            </button>
-          ))}
+          {LAYOUTS.map(l => {
+            const active = showing && layout.mode === l.id
+            return (
+              <button
+                key={l.id}
+                style={{
+                  ...cameraButtonStyle,
+                  background: active ? 'rgba(0,212,170,0.3)' : 'rgba(255,255,255,0.05)',
+                  borderColor: active ? '#00d4aa' : 'rgba(255,255,255,0.1)',
+                }}
+                onClick={() => selectLayout(l.id)}
+              >
+                <span style={cameraButtonIconStyle}>{l.icon}</span>
+                <span style={cameraButtonLabelStyle}>{l.label}</span>
+              </button>
+            )
+          })}
         </div>
-        
+
         <div style={cameraFeedsStyle}>
-          <CameraFeedPreview label="Crane Cab" icon="🎮" color="#00d4aa" active />
-          <CameraFeedPreview label="Hook Cam" icon="🏗️" color="#ff9500" />
-          <CameraFeedPreview label="Drone" icon="🚁" color="#00bfff" />
-          <CameraFeedPreview label="Underwater" icon="🌊" color="#00aaff" />
+          {FEEDS.map(f => (
+            <CameraFeedPreview
+              key={f.id}
+              label={f.label}
+              icon={f.icon}
+              color={f.color}
+              active={showing && visible.has(f.id)}
+            />
+          ))}
         </div>
       </div>
     </div>

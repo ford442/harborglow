@@ -3,10 +3,18 @@ import { useGameStore } from '../../store/useGameStore';
 import type { ShipType } from '../../store/gameStoreDomainTypes';
 import { SHIP_COLORS } from '../DesignSystem';
 import { useCompletionGlow } from '../../hooks/useCompletionGlow';
-import { CameraPanel, OperatorStatusPanel } from './panels';
+import { CameraPanel, OperatorStatusPanel, type CameraFeedConfig } from './panels';
 import * as styles from './styles';
 
 const LightShowDesk = lazy(() => import('./LightShowDesk'))
+
+/** Panel metadata; cameras come from the store (dashboardPresets + dashboardViews). */
+const CAMERA_FEEDS: ReadonlyArray<CameraFeedConfig> = [
+  { id: 'crane', title: 'CRANE CAB', subtitle: 'PRIMARY POV', icon: '🎮', accentColor: '#00d4aa' },
+  { id: 'hook', title: 'HOOK CAM', subtitle: 'SPREADER VIEW', icon: '🏗️', accentColor: '#ff9500' },
+  { id: 'drone', title: 'DRONE', subtitle: 'AERIAL OVERVIEW', icon: '🚁', accentColor: '#00bfff' },
+  { id: 'underwater', title: 'UNDERWATER', subtitle: 'DEEP CAM', icon: '🌊', accentColor: '#00aaff' },
+]
 
 export interface OperatorCabinUIProps {
   onOpenTraining?: () => void
@@ -21,6 +29,15 @@ export function OperatorCabinUI({ onOpenTraining, onOpenShop }: OperatorCabinUIP
   )
   const gameMode = useGameStore((state: any) => state.gameMode)
   const cameraMode = useGameStore((state: any) => state.cameraMode)
+  const layout = useGameStore((state) => state.dashboardLayout)
+  const dashboardLocked = useGameStore((state) => state.dashboardLocked)
+  const setDashboardLocked = useGameStore((state) => state.setDashboardLocked)
+  const promotedViewport = useGameStore((state) => state.dashboardPromotion?.viewportId ?? null)
+  const visibleCount = styles.visibleDashboardCount(layout.mode, layout.order.length)
+
+  // Leaving the cabin (crane mode off, spectator, unmount) ends any install
+  // promotion: its restore timer is cleared and the user's layout comes back.
+  useEffect(() => () => useGameStore.getState().endDashboardPromotion(true), [])
 
   // Toggle view mode with 'C' key
   useEffect(() => {
@@ -79,75 +96,39 @@ export function OperatorCabinUI({ onOpenTraining, onOpenShop }: OperatorCabinUIP
         </button>
       )}
 
-      {/* 4-Camera Multiview Grid */}
+      {/* Dashboard lock: install promotions are ignored while locked */}
       {viewMode === 'multiview' && (
-        <div style={styles.multiviewGridStyle}>
-          {/* Main - Crane Cab POV */}
-          <CameraPanel
-            config={{
-              id: 'crane',
-              title: 'CRANE CAB',
-              subtitle: 'PRIMARY POV',
-              icon: '🎮',
-              position: [18, 24, 8],
-              target: [0, 5, 0],
-              fov: 60,
-              accentColor: shipColor,
-              gridArea: 'main'
-            }}
-            isMain
-            cameraMode={cameraMode}
-          />
-
-          {/* Hook Cam */}
-          <CameraPanel
-            config={{
-              id: 'hook',
-              title: 'HOOK CAM',
-              subtitle: 'SPREADER VIEW',
-              icon: '🏗️',
-              position: [0, 5, 0],
-              target: [0, -5, 0],
-              fov: 75,
-              accentColor: '#ff9500',
-              gridArea: 'hook'
-            }}
-            cameraMode={cameraMode}
-          />
-
-          {/* Drone Overview */}
-          <CameraPanel
-            config={{
-              id: 'drone',
-              title: 'DRONE',
-              subtitle: 'AERIAL OVERVIEW',
-              icon: '🚁',
-              position: [40, 25, 40],
-              target: [0, 0, 0],
-              fov: 50,
-              accentColor: '#00bfff',
-              gridArea: 'drone'
-            }}
-            cameraMode={cameraMode}
-          />
-
-          {/* Underwater Cam */}
-          <CameraPanel
-            config={{
-              id: 'underwater',
-              title: 'UNDERWATER',
-              subtitle: 'DEEP CAM',
-              icon: '🌊',
-              position: [0, -8, 20],
-              target: [0, -2, 0],
-              fov: 70,
-              accentColor: '#00aaff',
-              gridArea: 'underwater'
-            }}
-            cameraMode={cameraMode}
-          />
-        </div>
+        <button
+          type="button"
+          aria-pressed={dashboardLocked}
+          title={dashboardLocked ? 'Feeds locked: installs will not take over the main feed' : 'Lock feeds: stop installs from taking over the main feed'}
+          style={{ ...styles.trainingButtonStyle, right: '356px', color: dashboardLocked ? '#ffb000' : '#8fb3c9', borderColor: dashboardLocked ? 'rgba(255,176,0,0.5)' : 'rgba(143,179,201,0.35)', background: dashboardLocked ? 'rgba(255,176,0,0.12)' : 'rgba(143,179,201,0.08)' }}
+          onClick={() => setDashboardLocked(!dashboardLocked)}
+        >
+          <span style={{ fontSize: '16px' }}>{dashboardLocked ? '🔒' : '🔓'}</span>
+          <span style={{ fontSize: '11px', fontWeight: 600 }}>{dashboardLocked ? 'LOCKED' : 'AUTO'}</span>
+        </button>
       )}
+
+      {/* Camera dashboard. Always mounted: a layout or cabin-view switch only
+          changes CSS (grid template, panel display/gridArea), never remounts
+          the panels or their canvases. */}
+      <div style={styles.multiviewGridStyle(layout.mode, visibleCount, viewMode === 'multiview')}>
+        {CAMERA_FEEDS.map((feed) => {
+          const slot = layout.order.indexOf(feed.id)
+          const visible = viewMode === 'multiview' && slot !== -1 && slot < visibleCount
+          return (
+            <CameraPanel
+              key={feed.id}
+              config={feed.id === 'crane' ? { ...feed, accentColor: shipColor } : feed}
+              slot={visible ? slot : 0}
+              visible={visible}
+              cameraMode={cameraMode}
+              promoted={visible && promotedViewport === feed.id}
+            />
+          )
+        })}
+      </div>
 
       {/* Operator Status Panel */}
       <OperatorStatusPanel onOpenShop={onOpenShop} />

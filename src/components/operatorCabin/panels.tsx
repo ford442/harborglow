@@ -1,11 +1,16 @@
-import React, { useRef, useEffect, useState, useMemo, lazy, Suspense } from 'react';
+import React, { useRef, useEffect, useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { CameraMode, useGameStore } from '../../store/useGameStore';
-import { useSampledCraneKinematics } from '../../systems/crane/craneKinematics';
-import { useAudioData } from '../../systems/audioVisualSync';
+import { getCraneKinematics, useSampledCraneKinematics } from '../../systems/crane/craneKinematics';
+import { getAudioAnalysisData } from '../../systems/audioVisualSync';
+import { getCameraPresetById } from '../../systems/cameraPresets';
+import { resolveDashboardView, type DashboardSceneSnapshot, type FeedCamera } from '../../systems/dashboard/dashboardTargets';
+import { stepFeedCamera } from '../../systems/dashboard/dashboardSmoothing';
+import type { DashboardViewportId } from '../../types/CameraPreset';
+import { subscribeFeedFrame } from './feedTicker';
 import { SHIP_COLORS } from '../DesignSystem';
 import { trafficSystem, useDockedShip } from '../../systems/trafficSystem';
-import { drawCraneCabView, drawHookView, drawDroneView, drawUnderwaterView, drawScanlines } from './canvasDrawers';
+import { drawCraneCabView, drawHookView, drawDroneView, drawUnderwaterView, drawScanlines, type FeedFrame } from './canvasDrawers';
 import { moonSystem, MoonPhaseName, MOON_PHASES } from '../../systems/moonSystem';
 import { useSwaySystem } from '../../systems/swaySystem';
 import { useWeatherSystem, WeatherType } from '../../systems/weatherSystem';
@@ -14,36 +19,68 @@ import { recordHostInput } from '../../systems/sim/hostInput';
 import * as styles from './styles';
 
 
+/** Static panel metadata. Camera data comes from the store (dashboardPresets + dashboardViews). */
 export interface CameraFeedConfig {
-  id: string
+  id: DashboardViewportId
   title: string
   subtitle: string
   icon: string
-  position: [number, number, number]
-  target: [number, number, number]
-  fov: number
   accentColor: string
-  gridArea: string
 }
 
 export interface CameraPanelProps {
   config: CameraFeedConfig
-  isMain?: boolean
+  /** Grid slot (0 = main). Ignored while hidden. */
+  slot: number
+  /** False keeps the panel mounted but hidden; its feed skips drawing. */
+  visible: boolean
   cameraMode?: CameraMode
+  /** Shown as an AUTO badge while an install promotion holds this panel. */
+  promoted?: boolean
 }
-export function CameraPanel({ config, isMain, cameraMode }: CameraPanelProps) {
+
+const panelIdToCameraMode: Record<DashboardViewportId, CameraMode> = {
+  crane: 'crane-cockpit',
+  hook: 'crane-shoulder',
+  drone: 'ship-aerial',
+  underwater: 'ship-water',
+}
+
+let installedCacheSource: unknown = null
+let installedCache: ReadonlySet<string> = new Set()
+function installedSet(upgrades: ReadonlyArray<{ shipId: string; partName: string }>): ReadonlySet<string> {
+  if (upgrades !== installedCacheSource) {
+    installedCacheSource = upgrades
+    installedCache = new Set(upgrades.map((u) => `${u.shipId}:${u.partName}`))
+  }
+  return installedCache
+}
+
+/** Read-only snapshot for the resolvers. Called per frame; never writes the store. */
+function buildDashboardSnapshot(nowSeconds: number): DashboardSceneSnapshot {
+  const state = useGameStore.getState()
+  return {
+    spreaderPos: getCraneKinematics().spreaderPos,
+    craneHeight: state.craneHeight,
+    craneRotation: state.craneRotation,
+    ships: state.ships,
+    currentShipId: state.currentShipId,
+    timeSeconds: nowSeconds,
+  }
+}
+
+export function CameraPanel({ config, slot, visible, cameraMode, promoted }: CameraPanelProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const audioData = useAudioData()
   const [hovered, setHovered] = useState(false)
   const [flashOpacity, setFlashOpacity] = useState(0)
+  const visibleRef = useRef(visible)
+  visibleRef.current = visible
+  // The crane feed's accent follows the current ship; read it per frame so a
+  // ship change does not resubscribe the feed (and reset its smoother).
+  const accentRef = useRef(config.accentColor)
+  accentRef.current = config.accentColor
 
-  const panelIdToCameraMode: Record<string, CameraMode> = {
-    'crane': 'crane-cockpit',
-    'hook': 'crane-shoulder',
-    'drone': 'ship-aerial',
-    'underwater': 'ship-water',
-  }
-
+  const isMain = slot === 0
   const mappedMode = panelIdToCameraMode[config.id]
   const isActive = cameraMode === mappedMode
 
@@ -55,72 +92,62 @@ export function CameraPanel({ config, isMain, cameraMode }: CameraPanelProps) {
     }
   }
 
-  const spreaderPos = useSampledCraneKinematics(state => state.spreaderPos)
-  const rotation = useGameStore((state) => state.craneRotation)
-  const height = useGameStore((state) => state.craneHeight)
-  const craneState = useMemo(() => ({
-    spreaderPos,
-    rotation: rotation ?? 0.2,
-    height: height ?? 15.5,
-  }), [spreaderPos, rotation, height])
-  const ships = useGameStore((state: any) => state.ships)
-  const currentShip = useGameStore((state: any) =>
-    state.ships.find((s: any) => s.id === state.currentShipId)
-  )
-
-  // Simulate camera feed with canvas
+  // One subscription per mounted panel to the shared feed ticker. Data is read
+  // per frame from the stores (no React re-render, no store writes); the
+  // smoothed camera lives in this closure, not in Zustand.
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const ctx = canvas?.getContext?.('2d')
+    if (!canvas || !ctx) return
 
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    let camera: FeedCamera | null = null
+    const viewportId = config.id
 
-    let animationId: number
+    return subscribeFeedFrame((dt, nowSeconds) => {
+      if (!visibleRef.current) {
+        // Snap on re-show instead of sweeping from a stale pose.
+        camera = null
+        return
+      }
+      const state = useGameStore.getState()
+      const snapshot = buildDashboardSnapshot(nowSeconds)
+      const entry = state.dashboardViews[viewportId]
+      const view = resolveDashboardView(getCameraPresetById(state.dashboardPresets[viewportId]), entry, snapshot)
+      camera = stepFeedCamera(camera, view, dt, entry.smoothing)
 
-    const render = () => {
+      const frame: FeedFrame = {
+        camera,
+        view,
+        snapshot,
+        installed: installedSet(state.installedUpgrades),
+        twistlockEngaged: state.twistlockEngaged,
+        audio: getAudioAnalysisData(),
+        accentColor: accentRef.current,
+      }
       const width = canvas.width
       const height = canvas.height
-
-      // Clear
       ctx.fillStyle = '#0a1628'
       ctx.fillRect(0, 0, width, height)
-
-      // Draw simulated scene based on camera type
-      switch (config.id) {
-        case 'crane':
-          drawCraneCabView(ctx, width, height, craneState, currentShip, audioData)
-          break
-        case 'hook':
-          drawHookView(ctx, width, height, craneState, audioData)
-          break
-        case 'drone':
-          drawDroneView(ctx, width, height, ships, currentShip)
-          break
-        case 'underwater':
-          drawUnderwaterView(ctx, width, height, currentShip, audioData)
-          break
+      switch (viewportId) {
+        case 'crane': drawCraneCabView(ctx, width, height, frame); break
+        case 'hook': drawHookView(ctx, width, height, frame); break
+        case 'drone': drawDroneView(ctx, width, height, frame); break
+        case 'underwater': drawUnderwaterView(ctx, width, height, frame, nowSeconds); break
       }
-
-      // Add scanlines
       drawScanlines(ctx, width, height)
-
-      animationId = requestAnimationFrame(render)
-    }
-
-    render()
-
-    return () => cancelAnimationFrame(animationId)
-  }, [config.id, craneState, currentShip, ships, audioData])
+    })
+  }, [config.id])
 
   return (
     <div
+      data-dashboard-panel={config.id}
       onClick={handleClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
         ...styles.panelStyle,
-        gridArea: config.gridArea,
+        display: visible ? 'flex' : 'none',
+        gridArea: `s${slot}`,
         borderColor: isActive ? '#00d4aa' : `${config.accentColor}40`,
         borderWidth: isActive ? '2px' : '1px',
         boxShadow: isActive
@@ -162,6 +189,11 @@ export function CameraPanel({ config, isMain, cameraMode }: CameraPanelProps) {
               {config.subtitle}
             </div>
           </div>
+          {promoted && (
+            <span style={{ fontSize: '9px', fontWeight: 700, color: '#0a1628', background: '#ffb000', borderRadius: '3px', padding: '1px 5px', letterSpacing: '0.5px' }}>
+              AUTO · INSTALL
+            </span>
+          )}
           <div style={styles.recIndicatorStyle} />
         </div>
 
@@ -185,13 +217,6 @@ export function CameraPanel({ config, isMain, cameraMode }: CameraPanelProps) {
               <div style={styles.crosshairHStyle} />
               <div style={styles.crosshairVStyle} />
               <div style={styles.targetCircleStyle} />
-            </div>
-          )}
-
-          {/* Depth indicator for underwater */}
-          {config.id === 'underwater' && (
-            <div style={styles.depthIndicatorStyle}>
-              <span style={{ fontSize: '10px', color: '#00aaff' }}>12m</span>
             </div>
           )}
         </div>
