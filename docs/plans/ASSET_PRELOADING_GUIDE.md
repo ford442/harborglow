@@ -20,6 +20,8 @@ await preloadShipModels({
 })
 ```
 
+- **WebGPU gate:** `preloadShipModels()` first calls `hasWebgpuAdapter()` (`src/rendering/webgpuProbe.ts`: `requestAdapter` only — no device, no `window.webgpuProbe`). With no adapter it reports 100% and returns before the first request; nothing is cached, so a later run on a WebGPU machine still loads the hulls.
+- **Cancellation:** pass `signal` (an `AbortSignal`). Aborting cancels the in-flight probe and GLB load, starts nothing further, and never caches the file as unavailable. `App` aborts on unmount and ignores a re-entrant `startGame`.
 - **Probe:** `HEAD` (or ranged `GET`) on `public/models/*.glb`; missing files cache as unavailable.
 - **Decode:** Meshopt via `configureGltfLoader()` / `useGLTF(url, false, true)`. No Draco — its decoder would need a third-party CDN; `models:verify` rejects Draco assets.
 - **Preload:** `useGLTF.preload(url, false, true)` warms drei cache after `GLTFLoader` parses attachments.

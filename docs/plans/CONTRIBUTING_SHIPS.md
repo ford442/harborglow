@@ -190,7 +190,7 @@ lands, keeping the same root/hardpoint/socket-map names. Do **not** overwrite wi
 
 ### Runtime pipeline
 
-- **Preload:** `preloadShipModels()` during the loading screen probes each URL, caches attachment poses, and warms `useGLTF.preload()`.
+- **Preload:** `preloadShipModels()` during the loading screen probes each URL, caches attachment poses, and warms `useGLTF.preload()`. It is skipped entirely (zero requests) when `hasWebgpuAdapter()` is false — there is no WebGL scene to show a hull in.
 - **LOD0:** `ProceduralShip` lazy-loads `GlbShipModel` when the cache reports the file exists.
 - **LOD2:** `Lod2Impostor` procedural impostor (unchanged) — keeps distant fleet cheap.
 - **Chunks:** GLB files live in `public/` (not the JS bundle). `GlbShipModel` is a separate lazy chunk from `MainScene`.

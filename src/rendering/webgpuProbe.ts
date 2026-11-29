@@ -377,6 +377,28 @@ export interface RunWebgpuBootProbeOptions {
 }
 
 /**
+ * Adapter-only availability check, for work that is pointless without WebGPU
+ * (ship-model preloads). It requests an adapter and nothing else: no device, no
+ * canvas, and it never publishes `window.webgpuProbe` — the boot probe in
+ * GameShell stays the single owner of the GPUDevice and of the probe outcome.
+ * Same adapter request as the boot probe, so the two cannot disagree on
+ * "is there an adapter". Never throws.
+ */
+export async function hasWebgpuAdapter(
+  navigatorLike: { gpu?: ProbeGpu } | undefined = typeof navigator !== 'undefined'
+    ? (navigator as unknown as { gpu?: ProbeGpu })
+    : undefined,
+): Promise<boolean> {
+  const gpu = navigatorLike?.gpu
+  if (!gpu || typeof gpu.requestAdapter !== 'function') return false
+  try {
+    return (await gpu.requestAdapter({ powerPreference: 'high-performance' })) != null
+  } catch {
+    return false
+  }
+}
+
+/**
  * Probe adapter + device + canvas configure. Optional trivial compute is recorded
  * but does not fail the probe. Always publishes window.webgpuProbe.
  */

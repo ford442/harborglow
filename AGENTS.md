@@ -46,6 +46,8 @@ The app is **WebGPU-only at boot** (Three.js `WebGPURenderer` + R3F). A failed a
 2. Optional trivial compute (recorded; not a hard-fail)
 3. `window.webgpuProbe` — `{ ok, browser, adapterInfo, limits, compute, reason, ignoredForceGl }`
 
+Work that is pointless without WebGPU (ship-model preloads) gates on `hasWebgpuAdapter()` in the same file: adapter request only, no device, never publishes `window.webgpuProbe`. Don't start those fetches before it resolves.
+
 **Debug helpers** (WebGPU session):
 - `G` — wireframe overlay on all meshes
 - `F` — Rapier `<Debug />` collider visualization

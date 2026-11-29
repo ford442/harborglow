@@ -5,6 +5,7 @@ import { parseRendererPreference } from '../rendererConfig'
 import {
   detectBrowserBrand,
   getWebgpuProbe,
+  hasWebgpuAdapter,
   onWebgpuDeviceLost,
   publishWebgpuProbe,
   reportWebgpuDeviceLost,
@@ -289,6 +290,42 @@ function okNavigator(device: GpuDeviceLike) {
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
+
+describe('hasWebgpuAdapter', () => {
+  it('is false with no navigator.gpu, and requests nothing', async () => {
+    expect(await hasWebgpuAdapter({ gpu: undefined })).toBe(false)
+    expect(await hasWebgpuAdapter(undefined)).toBe(false)
+  })
+
+  it('is false when requestAdapter resolves null (the adapter-null case)', async () => {
+    const requestAdapter = vi.fn(async () => null)
+    expect(await hasWebgpuAdapter({ gpu: { requestAdapter } })).toBe(false)
+    expect(requestAdapter).toHaveBeenCalledTimes(1)
+  })
+
+  it('is false when requestAdapter rejects', async () => {
+    const requestAdapter = vi.fn(async () => {
+      throw new Error('blocked')
+    })
+    expect(await hasWebgpuAdapter({ gpu: { requestAdapter } })).toBe(false)
+  })
+
+  it('is true for an adapter, without requesting a device or publishing a probe', async () => {
+    const requestDevice = vi.fn()
+    const requestAdapter = vi.fn(async () => ({ requestDevice }))
+    expect(await hasWebgpuAdapter({ gpu: { requestAdapter } })).toBe(true)
+    expect(requestDevice).not.toHaveBeenCalled()
+    // The boot probe stays the single owner of window.webgpuProbe.
+    expect(getWebgpuProbe()).toBeNull()
+  })
+
+  it('reads the global navigator when none is passed', async () => {
+    const requestAdapter = vi.fn(async () => null)
+    vi.stubGlobal('navigator', { gpu: { requestAdapter } })
+    expect(await hasWebgpuAdapter()).toBe(false)
+    expect(requestAdapter).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('canvas surface', () => {
   it('configures the probe swapchain with RENDER_ATTACHMENT | COPY_SRC and opaque alpha', async () => {
