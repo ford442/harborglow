@@ -25,7 +25,9 @@ class IntroMusicSystem {
   private player: SamplePlayer | null = null
   private loopPlayer: SamplePlayer | null = null
   private mode: IntroMode = 'idle'
-  private isInitialized = false
+  // Memoised so concurrent callers (App + MainMenu both call playTitle() on menu
+  // mount, LoadingScreen calls playLoadingLoop()) share one load, not one each.
+  private initPromise: Promise<void> | null = null
 
   // Procedural fallback. Menu music plays before the sim runs, so it keeps
   // its own audio-clocked transport instead of the shared sim-clocked one.
@@ -36,8 +38,18 @@ class IntroMusicSystem {
   // INITIALIZATION
   // ---------------------------------------------------------------------------
 
-  async initialize(): Promise<void> {
-    if (this.isInitialized) return
+  initialize(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.runInitialize().catch((error) => {
+        // Let the next caller retry rather than caching a failed init forever.
+        this.initPromise = null
+        throw error
+      })
+    }
+    return this.initPromise
+  }
+
+  private async runInitialize(): Promise<void> {
     await unlockAudio()
 
     // Try to load AI-generated assets
@@ -51,15 +63,14 @@ class IntroMusicSystem {
     // Set global BPM for beat-sync systems
     audioVisualSync.setBPM(INTRO_BPM)
 
-    this.isInitialized = true
     console.log(`🎵 IntroMusicSystem initialized (mode: ${this.player ? 'AI audio' : 'procedural fallback'})`)
   }
 
   private async loadPlayers(): Promise<void> {
+    // One GET per track. SamplePlayer.load() already rejects on a non-2xx
+    // response or an undecodable body, so no HEAD pre-flight is needed.
     const tryLoad = async (url: string): Promise<SamplePlayer | null> => {
       try {
-        const head = await fetch(url, { method: 'HEAD' })
-        if (!head.ok) return null
         const player = new SamplePlayer(url, { loop: true })
         await player.load()
         return player.loaded ? player : null
@@ -69,7 +80,13 @@ class IntroMusicSystem {
       }
     }
 
-    const [intro, loop] = await Promise.all([tryLoad(INTRO_TRACK_URL), tryLoad(LOOP_TRACK_URL)])
+    // While no distinct loop asset exists both roles are the same file: share the
+    // one load (and decoded player) instead of fetching it a second time. The
+    // crossfade in playLoadingLoop() still works (stop() then start() restarts it).
+    // Distinct files still load in parallel.
+    const introLoad = tryLoad(INTRO_TRACK_URL)
+    const loopLoad = LOOP_TRACK_URL === INTRO_TRACK_URL ? introLoad : tryLoad(LOOP_TRACK_URL)
+    const [intro, loop] = await Promise.all([introLoad, loopLoad])
     this.player = intro
     this.loopPlayer = loop
   }
@@ -259,13 +276,14 @@ class IntroMusicSystem {
   dispose(): void {
     this.stop()
     this.player?.dispose()
+    // Same instance while intro and loop share one asset; dispose() is idempotent.
     this.loopPlayer?.dispose()
     this.fallbackTransport.dispose()
     this.fallbackSynths.forEach((s) => s.dispose())
     this.player = null
     this.loopPlayer = null
     this.fallbackSynths = []
-    this.isInitialized = false
+    this.initPromise = null
   }
 }
 

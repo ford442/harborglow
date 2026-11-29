@@ -12,6 +12,7 @@
 // `npm run models:verify` fails the build if one appears.
 // =============================================================================
 
+import type { LoadingManager } from 'three'
 import { GLTFLoader } from 'three-stdlib'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
@@ -28,6 +29,10 @@ export function configureGltfLoader(loader: GLTFLoader): GLTFLoader {
  */
 export function configureDreiGltf(): void {}
 
-export function createConfiguredGltfLoader(): GLTFLoader {
-  return configureGltfLoader(new GLTFLoader())
+/**
+ * Pass a `LoadingManager` to make the load cancellable: `manager.abort()`
+ * cancels every request made through it (three's FileLoader honours it).
+ */
+export function createConfiguredGltfLoader(manager?: LoadingManager): GLTFLoader {
+  return configureGltfLoader(new GLTFLoader(manager))
 }

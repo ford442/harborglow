@@ -51,6 +51,12 @@ function App() {
     const [GameShellComponent, setGameShellComponent] = useState<ComponentType<GameShellProps> | null>(null)
     const hasSave = !!loadGameState()
     const stopSharedPlaybackRef = useRef<(() => void) | null>(null)
+    // startGame is re-entrant from the menu (New Game click, Space, Tugboat): a
+    // second call while one is running would start a second preload and spawn a
+    // second starter ship, so it is ignored instead.
+    const startingGameRef = useRef(false)
+    // Cancels the in-flight ship-model preload when App unmounts.
+    const preloadAbortRef = useRef<AbortController | null>(null)
     const multiplayerConfig = useMemo(() => parseMultiplayerConfig(), [])
     
     const loadSavedState = useGameStore(state => state.loadSavedState)
@@ -135,8 +141,10 @@ function App() {
         }
     }, [])
 
+    useEffect(() => () => preloadAbortRef.current?.abort(), [])
+
     // Real loading sequence with progress tracking
-    const startGame = useCallback(async (loadSave: boolean, sharedDoc?: ShowDocument) => {
+    const runGameStart = useCallback(async (loadSave: boolean, sharedDoc?: ShowDocument) => {
         setScreen('loading')
         setLoadingStatus('Loading DSP modules...')
         setLoadingProgress(2)
@@ -158,13 +166,25 @@ function App() {
 
             if ('real' in stage && stage.real) {
                 const { preloadShipModels } = await import('./ships/preloadShipModels')
+                const preloadAbort = new AbortController()
+                preloadAbortRef.current = preloadAbort
+                // preloadShipModels() checks for a WebGPU adapter before its first
+                // request and skips every fetch when there is none.
                 await preloadShipModels({
+                    signal: preloadAbort.signal,
                     onProgress: ({ label, percent }) => {
                         setLoadingStatus(label)
                         const stageProgress = stage.weight * (percent / 100)
                         setLoadingProgress(Math.min(95, currentProgress + stageProgress))
                     },
                 })
+                preloadAbortRef.current = null
+                // Cancelled on purpose (App unmounted / hot-reloaded): stop instead of
+                // spawning ships, and drop back to the menu if this App survives.
+                if (preloadAbort.signal.aborted) {
+                    setScreen('menu')
+                    return
+                }
                 currentProgress += stage.weight
                 setLoadingProgress(Math.min(95, currentProgress))
                 continue
@@ -215,6 +235,16 @@ function App() {
         
         setScreen('game')
     }, [loadSavedState, resetGame, multiplayerConfig.joinRoomId])
+
+    const startGame = useCallback(async (loadSave: boolean, sharedDoc?: ShowDocument) => {
+        if (startingGameRef.current) return
+        startingGameRef.current = true
+        try {
+            await runGameStart(loadSave, sharedDoc)
+        } finally {
+            startingGameRef.current = false
+        }
+    }, [runGameStart])
 
     const handleNewGame = useCallback(() => startGame(false), [startGame])
     const handleLoadGame = useCallback(() => startGame(true), [startGame])

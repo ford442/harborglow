@@ -32,7 +32,10 @@ callbacks:
   `sequencerSystem` cues. The multiplayer path passes `simTime` as the song
   offset, so every peer lands on the same beat.
 - `'audio'` — `AudioContext.currentTime`. Menu music (`introMusicSystem`), which
-  plays before the sim runs and owns its own `BeatTransport`.
+  plays before the sim runs and owns its own `BeatTransport`. Its `initialize()`
+  is single-flight (App, MainMenu and LoadingScreen all call into it) and fetches
+  each distinct track once with a plain `GET`; while the intro and loop roles share
+  one file they share one decoded `SamplePlayer`.
 
 A 12 ms pump calls `update()` while started, but that only decides *when* due
 events fire — the beat they belong to comes from the clock. Repeating events
