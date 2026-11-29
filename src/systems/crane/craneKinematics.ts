@@ -84,6 +84,30 @@ export function getCraneKinematics(): CraneKinematicsState {
     return craneKinematics.getState()
 }
 
+/** Trolley rail position (0..1) that puts the hook at world x. Inverse of the (t - 0.5) * 40 used in Crane.tsx. */
+export function trolleyFromX(x: number): number {
+    return Math.max(0, Math.min(1, 0.5 + x / 40))
+}
+
+/** Cable paid out (0..50 m) for a spreader at world y; the hoist sheave sits at y = 20. */
+export function depthFromY(y: number): number {
+    return Math.max(0, Math.min(50, 20 - y))
+}
+
+/**
+ * Move the spreader from outside stepCrane (attachment magnet, bind) and keep
+ * trolley + cable depth in step with it. Writing spreaderPos alone leaves the
+ * drawn hook where it was and makes the next stepCrane input snap the pose back
+ * to the stale trolley/depth. One set() so subscribers see a single change.
+ */
+export function moveSpreaderTo(pos: CranePose): void {
+    craneKinematics.setState({
+        spreaderPos: copyPose(pos),
+        trolleyPosition: trolleyFromX(pos.x),
+        cableDepth: depthFromY(pos.y),
+    })
+}
+
 /** World-space hoist cable endpoints. Matches Crane.tsx's trolley/hook placement. */
 export function craneCableWorldEndpoints(k: CraneKinematics = getCraneKinematics()): {
     start: [number, number, number]
