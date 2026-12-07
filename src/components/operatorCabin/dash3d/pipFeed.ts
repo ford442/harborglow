@@ -52,6 +52,7 @@ import {
 // =============================================================================
 
 const ROOT_TIMEOUT_MS = 8000
+const CPU_SAMPLES = 256
 
 /** What this module needs from the renderer (three's WebGPURenderer, typed loosely on purpose). */
 interface PipRenderer {
@@ -72,6 +73,9 @@ export interface PipFeedStats {
   frames: number
   /** Main-thread time to record + submit one PiP frame (not GPU time). */
   cpuMsAvg: number
+  /** Median / 95th percentile over the last CPU_SAMPLES frames (the mean is skewed by one-off pipeline compiles). */
+  cpuMsP50: number
+  cpuMsP95: number
   cpuMsMax: number
   /** CPU time of the very first PiP frame (includes pipeline compilation). */
   firstFrameCpuMs: number
@@ -162,6 +166,7 @@ export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
   // Objects hidden for the duration of one PiP render (see hideUndrawable).
   const hiddenForPass: THREE.Object3D[] = []
 
+  const cpuRing = new Float32Array(CPU_SAMPLES)
   const stats = { frames: 0, cpuMsTotal: 0, cpuMsMax: 0, firstFrameCpuMs: 0, drawCalls: 0, triangles: 0, hiddenLast: 0 }
 
   // Measurement hook: the PiP canvas is a WebGPU surface, which headless
@@ -281,6 +286,7 @@ export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
     // CPU time to record + submit this frame (a snapshot below forces a GPU sync, so it is excluded).
     const cpu = performance.now() - cpuStart
     if (stats.frames === 0) stats.firstFrameCpuMs = cpu
+    cpuRing[stats.frames % CPU_SAMPLES] = cpu
     stats.frames++
     stats.cpuMsTotal += cpu
     stats.cpuMsMax = Math.max(stats.cpuMsMax, cpu)
@@ -333,9 +339,14 @@ export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
       release()
     },
     stats() {
+      const n = Math.min(stats.frames, CPU_SAMPLES)
+      const sorted = Array.from(cpuRing.subarray(0, n)).sort((a, b) => a - b)
+      const pct = (q: number) => (n ? sorted[Math.min(n - 1, Math.floor(q * n))]! : 0)
       return {
         frames: stats.frames,
         cpuMsAvg: stats.frames ? stats.cpuMsTotal / stats.frames : 0,
+        cpuMsP50: pct(0.5),
+        cpuMsP95: pct(0.95),
         cpuMsMax: stats.cpuMsMax,
         firstFrameCpuMs: stats.firstFrameCpuMs,
         drawCalls: stats.drawCalls,
