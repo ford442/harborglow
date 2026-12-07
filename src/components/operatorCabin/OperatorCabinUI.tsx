@@ -131,6 +131,7 @@ export function OperatorCabinUI({ onOpenTraining, onOpenShop }: OperatorCabinUIP
               visible={visible}
               cameraMode={cameraMode}
               promoted={visible && promotedViewport === feed.id}
+              narrow={narrow}
             />
           )
         })}
