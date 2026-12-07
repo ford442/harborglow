@@ -16,13 +16,10 @@ export const DASH3D_QUERY_PARAM = 'dash3d'
 /** Feeds that may render in 3D. The spike covers exactly one: the HOOK CAM panel. */
 export const DASH3D_VIEWPORTS: ReadonlyArray<DashboardViewportId> = ['hook']
 
-/** Render + readback cap. A frame is also skipped while the previous readback is in flight. */
+/** Extra scene render cap for the PiP (the main view is not throttled by it). */
 export const DASH3D_MAX_FPS = 30
 
-/**
- * Render target size. Matches the panel canvas (320×240). The width keeps
- * `width * 4` a multiple of 256, which WebGPU requires for the readback row pitch.
- */
+/** PiP canvas drawing-buffer size. Matches the panel's 2D canvas (320×240). */
 export const DASH3D_WIDTH = 320
 export const DASH3D_HEIGHT = 240
 
@@ -41,6 +38,7 @@ export type Feed3dReason =
   | 'flag-off'
   | 'not-3d-feed'
   | 'narrow'
+  | 'low-quality'
   | 'no-webgpu'
   | 'error'
   | 'enabled'
@@ -51,9 +49,16 @@ export interface Feed3dInput {
   viewportId: DashboardViewportId
   /** Viewport at or below DASHBOARD_NARROW_MAX_WIDTH. */
   narrow: boolean
+  /**
+   * Quality preset is 'low'. At 'low' the main view has no RenderPipeline and tone-maps
+   * straight to the canvas through three's single shared frame-buffer target, which every
+   * tone-mapped output render resizes to *its* canvas: a 320×240 PiP render between main
+   * frames would make it reallocate its full-size texture twice a frame.
+   */
+  lowQuality: boolean
   /** `navigator.gpu` is present. The app is WebGPU-only, so this is a belt-and-braces check. */
   webgpu: boolean
-  /** The 3D feed failed to load or threw while rendering/reading back; stays 2D until remount. */
+  /** The 3D feed failed to load or threw while rendering; stays 2D until remount. */
   failed: boolean
 }
 
@@ -70,6 +75,7 @@ export function decideFeedRenderer(input: Feed3dInput): Feed3dDecision {
   if (!input.flag) return { use3d: false, reason: 'flag-off' }
   if (!DASH3D_VIEWPORTS.includes(input.viewportId)) return { use3d: false, reason: 'not-3d-feed' }
   if (input.narrow) return { use3d: false, reason: 'narrow' }
+  if (input.lowQuality) return { use3d: false, reason: 'low-quality' }
   if (!input.webgpu) return { use3d: false, reason: 'no-webgpu' }
   if (input.failed) return { use3d: false, reason: 'error' }
   return { use3d: true, reason: 'enabled' }
@@ -81,9 +87,10 @@ export function hasWebgpuSurface(nav: { gpu?: unknown } | null | undefined = typ
 }
 
 /**
- * Whether a new PiP frame should be rendered now: not while a readback is in
- * flight, and no faster than `maxFps` (a little slack for rAF jitter, so a
- * 60 Hz display really gets 30 fps instead of rounding down to 20).
+ * Whether a new PiP frame should be rendered now: not while one is still
+ * outstanding (`inFlight`, for any async variant), and no faster than `maxFps`
+ * (a little slack for rAF jitter, so a 60 Hz display really gets 30 fps instead
+ * of rounding down to 20).
  */
 export function pipFrameDue(
   nowMs: number,
@@ -107,8 +114,11 @@ export function pipFrameDue(
 export interface PipFeedHandle {
   /** Aim the PiP camera (smoothed pose + fov from the resolved view). Cheap; called every feed tick. */
   setCamera(cam: { position: readonly [number, number, number]; lookAt: readonly [number, number, number]; fov: number }): void
-  /** Draw the newest completed frame onto `ctx`. False when there is none yet (caller draws 2D). */
-  paint(ctx: CanvasRenderingContext2D, width: number, height: number): boolean
+  /**
+   * True once the PiP canvas has presented at least one frame. Until then (and
+   * after a failure) the panel keeps drawing the 2D feed and hides the PiP canvas.
+   */
+  ready(): boolean
   /** Pause/resume rendering (hidden panel, immersive cab). A paused feed keeps its last frame. */
   setActive(active: boolean): void
   /** First failure, if any. Once set the feed is dead and the panel must stay 2D. */

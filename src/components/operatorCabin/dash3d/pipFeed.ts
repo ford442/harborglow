@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { NodeMaterial, QuadMesh } from 'three/webgpu'
+import { CanvasTarget, NodeMaterial, QuadMesh } from 'three/webgpu'
 import { renderOutput, texture as tslTexture, vec4 } from 'three/tsl'
 import { _roots, addAfterEffect } from '@react-three/fiber'
 import { getLiveRenderer } from '../../../rendering/liveRenderer'
@@ -14,63 +14,72 @@ import {
 // =============================================================================
 // PIP FEED — Stage 2 spike: ONE live 3D picture-in-picture for the dashboard.
 //
-// Technique: secondary camera + render target, NOT drei <View> / <RenderTexture>
-// (see docs/systems/DASHBOARD.md "Stage 2" for why).
+// Technique: secondary camera + a second canvas (three's CanvasTarget) on the
+// SAME WebGPU device. NOT drei <View> / <RenderTexture> (docs/systems/DASHBOARD.md
+// "Stage 2" has the reasons), and no CPU readback:
 //
-//   main scene ──render(pipCamera)──▶ HalfFloat RT (linear HDR, no tone map)
-//   RT ──QuadMesh renderOutput(ACES, sRGB)──▶ RGBA8 RT (display-ready bytes)
-//   RGBA8 RT ──copyTextureToBuffer──▶ staging ring ──mapAsync──▶ ImageData
-//   ImageData ──putImageData──▶ the panel's existing 2D canvas (HUD drawn on top)
+//   after R3F has rendered the frame:
+//     renderer.setRenderTarget(sceneRT)          // own 320×240 HalfFloat RT, linear
+//     renderer.render(scene, pipCamera)
+//     renderer.setCanvasTarget(pip)              // a second <canvas> in the panel
+//     quad.render(renderer)                      // renderOutput(ACES, sRGB) → canvas
+//     renderer.setCanvasTarget(main)             // always restored
 //
-// Why not three's readRenderTargetPixelsAsync: in 0.183.1 it creates a MAP_READ
-// buffer per call and never unmaps or destroys it. At 30 Hz that is a steady
-// stream of leaked staging buffers, so this keeps a small persistent ring.
+// The panel stacks its 2D HUD canvas (transparent while the PiP is live) over
+// this canvas, so the browser composites the two and nothing crosses to the CPU.
 //
-// This is a lazy chunk (components/operatorCabin/pipLoader.ts) and is only
-// imported with `?dash3d=1`. It reaches the live scene through R3F's `_roots`
-// and `addAfterEffect`, so no scene file has to mount it. Rendering happens
-// *after* R3F's own render for the frame, so the main RenderPipeline (bloom +
-// SSR) is never interleaved with it and the PiP stays independent of both.
-// Anything unexpected throws into `fail()`: the feed goes dead, releases its GPU
-// resources and the panel falls back to the 2D drawer.
+// Why an own render target + output quad instead of `renderer.render(scene, cam)`
+// straight into the CanvasTarget: a canvas render that needs tone mapping or an
+// sRGB conversion goes through three's ONE shared frame-buffer target, which is
+// resized to the current canvas on every such render. The main view uses it too,
+// so alternating canvases (1440×900 ↔ 320×240) reallocated a colour + MSAA +
+// depth texture set for each size every frame (measured: ~6 textures/frame).
+// Drawing into our own RT and converting in the quad's shader (the same trick
+// as three's RenderPipeline: tone mapping off, working colour space) never
+// touches the shared target.
+// A render-target + mapAsync readback into the 2D canvas was built first and
+// replaced (see the doc and git history): it adds a CPU round trip, and three
+// 0.183.1's own readRenderTargetPixelsAsync never unmaps or destroys its
+// staging buffer.
+//
+// This is a lazy chunk (components/operatorCabin/pipLoader.ts), imported only
+// with `?dash3d=1`. It reaches the live scene through R3F's `_roots` and
+// `addAfterEffect`, so no scene file has to mount it. Rendering happens *after*
+// R3F's own render, so the main RenderPipeline (bloom + SSR) is never
+// interleaved with it; the PiP is a plain tone-mapped scene render, without
+// bloom/SSR. Anything unexpected throws into `fail()`: the feed goes dead,
+// releases what it holds and the panel falls back to the 2D drawer.
 // =============================================================================
 
-const RING_SIZE = 2
 const ROOT_TIMEOUT_MS = 8000
 
 /** What this module needs from the renderer (three's WebGPURenderer, typed loosely on purpose). */
 interface PipRenderer {
   domElement?: HTMLCanvasElement
-  toneMapping: THREE.ToneMapping
   render(scene: THREE.Object3D, camera: THREE.Camera): void
-  setRenderTarget(target: THREE.RenderTarget | null): void
+  getCanvasTarget(): CanvasTarget
+  setCanvasTarget(target: CanvasTarget): void
   getRenderTarget(): THREE.RenderTarget | null
-  info: { render: { drawCalls: number; triangles: number; calls: number } }
-  backend?: {
-    isWebGPUBackend?: boolean
-    device?: GPUDevice
-    get(object: unknown): { texture?: GPUTexture } | undefined
-  }
+  setRenderTarget(target: THREE.RenderTarget | null): void
+  toneMapping: THREE.ToneMapping
+  outputColorSpace: string
+  info: { render: { drawCalls: number; triangles: number } }
+  backend?: { isWebGPUBackend?: boolean }
 }
 
 export interface PipFeedStats {
-  /** PiP frames rendered and submitted. */
+  /** PiP frames rendered. */
   frames: number
-  /** Frames whose readback completed and reached the ImageData. */
-  painted: number
   /** Main-thread time to record + submit one PiP frame (not GPU time). */
   cpuMsAvg: number
   cpuMsMax: number
   /** CPU time of the very first PiP frame (includes pipeline compilation). */
   firstFrameCpuMs: number
-  /** Submit → ImageData ready. */
-  latencyMsAvg: number
-  latencyMsMax: number
-  /** Draw calls / triangles of the last PiP scene pass (renderer.info delta). */
+  /** Draw calls / triangles of the last PiP render (renderer.info delta). */
   drawCalls: number
   triangles: number
-  /** GPU buffers this feed has created (constant = no per-frame allocation). */
-  buffersCreated: number
+  /** Objects hidden from the last PiP pass because their draw would be invalid (see hideUndrawable). */
+  hiddenLast: number
   width: number
   height: number
   active: boolean
@@ -82,6 +91,8 @@ export interface PipFeed extends PipFeedHandle {
 }
 
 export interface PipFeedOptions {
+  /** The panel's PiP canvas. Must be a fresh element that never had a 2D context. */
+  canvas: HTMLCanvasElement
   width?: number
   height?: number
   maxFps?: number
@@ -92,11 +103,6 @@ interface Pose {
   position: [number, number, number]
   lookAt: [number, number, number]
   fov: number
-}
-
-interface Slot {
-  buffer: GPUBuffer
-  busy: boolean
 }
 
 function resolveRoot(): { gl: PipRenderer; scene: THREE.Scene } | null {
@@ -123,69 +129,65 @@ function finiteVec(v: ArrayLike<number>): v is [number, number, number] {
   return v.length >= 3 && Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2])
 }
 
-export async function createPipFeed(options: PipFeedOptions = {}): Promise<PipFeed> {
+export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
   const width = options.width ?? DASH3D_WIDTH
   const height = options.height ?? DASH3D_HEIGHT
   const maxFps = options.maxFps ?? DASH3D_MAX_FPS
 
   const { gl, scene } = await waitForRoot(options.rootTimeoutMs ?? ROOT_TIMEOUT_MS)
-  const backend = gl.backend
-  const device = backend?.device
-  if (!backend || !backend.isWebGPUBackend || !device || typeof backend.get !== 'function') {
-    throw new Error('dash3d: renderer is not a WebGPU renderer with an accessible device')
+  if (!gl.backend?.isWebGPUBackend || typeof gl.setCanvasTarget !== 'function' || typeof gl.getCanvasTarget !== 'function') {
+    throw new Error('dash3d: renderer is not a WebGPU renderer with canvas-target support')
   }
 
-  const bytesPerRow = Math.ceil((width * 4) / 256) * 256
-  const rowBytes = width * 4
-  let buffersCreated = 0
-
-  // Linear HDR scene target: the renderer applies no tone mapping or colour
-  // conversion when rendering to a non-output target, so the next pass does it.
-  const sceneRT = new THREE.RenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: true, samples: 0 })
-  const outRT = new THREE.RenderTarget(width, height, { type: THREE.UnsignedByteType, depthBuffer: false, samples: 0 })
-  const material = new NodeMaterial()
-  material.depthTest = false
-  material.depthWrite = false
-  material.fragmentNode = vec4(renderOutput(tslTexture(sceneRT.texture), gl.toneMapping, THREE.SRGBColorSpace).rgb, 1)
-  const quad = new QuadMesh(material)
+  const target = new CanvasTarget(options.canvas)
+  target.setSize(width, height, false)
   const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000)
 
-  const ring: Slot[] = []
-  for (let i = 0; i < RING_SIZE; i++) {
-    buffersCreated++
-    ring.push({
-      buffer: device.createBuffer({ size: bytesPerRow * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }),
-      busy: false,
-    })
-  }
-
-  const image = new ImageData(width, height)
-  const debugHandle = { stats: () => feed.stats() }
-  let scratch: CanvasRenderingContext2D | null = null
+  // Own linear HDR target for the scene pass + a full-screen quad that tone maps / converts to
+  // sRGB in its shader and draws into the PiP canvas (see the header for why).
+  const sceneRT = new THREE.RenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: true, samples: 4 })
+  const quadMaterial = new NodeMaterial()
+  quadMaterial.depthTest = false
+  quadMaterial.depthWrite = false
+  quadMaterial.fragmentNode = vec4(renderOutput(tslTexture(sceneRT.texture), gl.toneMapping, THREE.SRGBColorSpace).rgb, 1)
+  const quad = new QuadMesh(quadMaterial)
+  quad.name = 'dash3d PiP output'
 
   let pose: Pose | null = null
   let active = true
   let released = false
   let failure: Error | null = null
-  let hasFrame = false
+  let presented = false
   let lastRenderMs: number | null = null
+  // Objects hidden for the duration of one PiP render (see hideUndrawable).
+  const hiddenForPass: THREE.Object3D[] = []
 
-  const stats = {
-    frames: 0, painted: 0, cpuMsTotal: 0, cpuMsMax: 0, firstFrameCpuMs: 0,
-    latencyMsTotal: 0, latencyMsMax: 0, drawCalls: 0, triangles: 0,
+  const stats = { frames: 0, cpuMsTotal: 0, cpuMsMax: 0, firstFrameCpuMs: 0, drawCalls: 0, triangles: 0, hiddenLast: 0 }
+
+  // Measurement hook: the PiP canvas is a WebGPU surface, which headless
+  // screenshots cannot see. A same-task drawImage right after the render is the
+  // one moment its pixels are readable, so `snapshot()` arms a capture of the
+  // next rendered frame. Opt-in via `?dash3d=1` like the rest of this module.
+  let snapshotArmed = false
+  let snapshotUrl: string | null = null
+  const debugHandle = {
+    stats: () => feed.stats(),
+    snapshot: () => { snapshotUrl = null; snapshotArmed = true },
+    lastSnapshot: () => snapshotUrl,
+    scene: () => scene,
   }
 
   function release(): void {
     if (released) return
     released = true
     removeEffect()
-    for (const slot of ring) {
-      try { slot.buffer.destroy() } catch { /* already gone */ }
-    }
-    sceneRT.dispose()
-    outRT.dispose()
-    material.dispose()
-    if (typeof window !== 'undefined') {
+    try {
+      sceneRT.dispose()
+      quadMaterial.dispose()
+      target.dispose()
+    } catch { /* device already lost: nothing left to free */ }
+    // After a failure the debug handle stays, so the reason remains readable (stats().error).
+    if (!failure && typeof window !== 'undefined') {
       const w = window as unknown as { harborglowDash3d?: unknown }
       if (w.harborglowDash3d === debugHandle) delete w.harborglowDash3d
     }
@@ -215,77 +217,94 @@ export async function createPipFeed(options: PipFeedOptions = {}): Promise<PipFe
     camera.updateMatrixWorld()
   }
 
-  function renderOnce(slot: Slot): void {
+  /**
+   * The PiP draws objects the main camera may never have drawn yet, in whatever
+   * state they were left. One real case in this scene: troika text (ship labels)
+   * is an InstancedBufferGeometry whose `instanceCount` stays at three's default
+   * `Infinity` until its first typeset finishes; WebGLRenderer clamps that,
+   * WebGPURenderer passes it straight to `drawIndexed()`, which throws and aborts
+   * the whole render pass. Hide such objects for this one pass and restore them
+   * right after, so a not-yet-ready label cannot take the feed down.
+   */
+  function hideUndrawable(): void {
+    scene.traverseVisible((o) => {
+      const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined
+      if (g !== undefined && g.isInstancedBufferGeometry === true && !Number.isFinite(g.instanceCount)) {
+        o.visible = false
+        hiddenForPass.push(o)
+      }
+    })
+    stats.hiddenLast = hiddenForPass.length
+  }
+
+  function restoreHidden(): void {
+    for (let i = 0; i < hiddenForPass.length; i++) hiddenForPass[i]!.visible = true
+    hiddenForPass.length = 0
+  }
+
+  function renderOnce(): void {
     const cpuStart = performance.now()
     applyPose(pose as Pose)
 
     const info = gl.info.render
     const drawCallsBefore = info.drawCalls
     const trianglesBefore = info.triangles
-    const previous = gl.getRenderTarget()
+    const mainCanvas = gl.getCanvasTarget()
+    const previousRT = gl.getRenderTarget()
+    const toneMapping = gl.toneMapping
+    const outputColorSpace = gl.outputColorSpace
     try {
+      // 1. Scene pass into our own linear target.
+      hideUndrawable()
       gl.setRenderTarget(sceneRT)
       gl.render(scene, camera)
-      stats.drawCalls = info.drawCalls - drawCallsBefore
-      stats.triangles = info.triangles - trianglesBefore
-      gl.setRenderTarget(outRT)
+      restoreHidden()
+      // 2. Output quad into the PiP canvas, conversion done in the shader: the renderer's own
+      //    tone mapping / colour space are switched off for this draw so three's shared
+      //    frame-buffer target is not involved (same as RenderPipeline.render()).
+      gl.setRenderTarget(previousRT)
+      gl.setCanvasTarget(target)
+      gl.toneMapping = THREE.NoToneMapping
+      gl.outputColorSpace = THREE.ColorManagement.workingColorSpace
       quad.render(gl as never)
     } finally {
-      gl.setRenderTarget(previous)
+      restoreHidden()
+      gl.toneMapping = toneMapping
+      gl.outputColorSpace = outputColorSpace
+      gl.setRenderTarget(previousRT)
+      gl.setCanvasTarget(mainCanvas)
     }
+    stats.drawCalls = info.drawCalls - drawCallsBefore
+    stats.triangles = info.triangles - trianglesBefore
 
-    const gpuTexture = backend!.get(outRT.texture)?.texture
-    if (!gpuTexture) throw new Error('dash3d: output target has no GPU texture')
-    const encoder = device!.createCommandEncoder()
-    encoder.copyTextureToBuffer({ texture: gpuTexture }, { buffer: slot.buffer, bytesPerRow }, { width, height })
-    device!.queue.submit([encoder.finish()])
-
-    const submittedAt = performance.now()
-    const cpu = submittedAt - cpuStart
+    presented = true
+    // CPU time to record + submit this frame (a snapshot below forces a GPU sync, so it is excluded).
+    const cpu = performance.now() - cpuStart
     if (stats.frames === 0) stats.firstFrameCpuMs = cpu
     stats.frames++
     stats.cpuMsTotal += cpu
     stats.cpuMsMax = Math.max(stats.cpuMsMax, cpu)
 
-    slot.busy = true
-    slot.buffer.mapAsync(GPUMapMode.READ).then(
-      () => {
-        if (released) return
-        try {
-          const src = new Uint8Array(slot.buffer.getMappedRange())
-          if (bytesPerRow === rowBytes) {
-            image.data.set(src.subarray(0, rowBytes * height))
-          } else {
-            for (let y = 0; y < height; y++) {
-              image.data.set(src.subarray(y * bytesPerRow, y * bytesPerRow + rowBytes), y * rowBytes)
-            }
-          }
-        } finally {
-          slot.buffer.unmap()
-          slot.busy = false
-        }
-        hasFrame = true
-        const latency = performance.now() - submittedAt
-        stats.painted++
-        stats.latencyMsTotal += latency
-        stats.latencyMsMax = Math.max(stats.latencyMsMax, latency)
-      },
-      (err) => {
-        slot.busy = false
-        // A buffer destroyed while its map was pending rejects; that is just teardown.
-        if (!released) fail(err)
-      },
-    )
+    if (snapshotArmed) {
+      snapshotArmed = false
+      const c = document.createElement('canvas')
+      c.width = options.canvas.width
+      c.height = options.canvas.height
+      const ctx2d = c.getContext('2d')
+      if (ctx2d) {
+        ctx2d.drawImage(options.canvas, 0, 0)
+        snapshotUrl = c.toDataURL('image/png')
+      }
+    }
   }
 
   const removeEffect = addAfterEffect(() => {
     if (released || !active || pose === null) return
-    const slot = ring.find((s) => !s.busy)
     const now = performance.now()
-    if (!pipFrameDue(now, lastRenderMs, slot === undefined, maxFps)) return
+    if (!pipFrameDue(now, lastRenderMs, false, maxFps)) return
     lastRenderMs = now
     try {
-      renderOnce(slot as Slot)
+      renderOnce()
     } catch (err) {
       fail(err)
     }
@@ -300,22 +319,8 @@ export async function createPipFeed(options: PipFeedOptions = {}): Promise<PipFe
         fov: Math.min(120, Math.max(10, cam.fov)),
       }
     },
-    paint(ctx, w, h) {
-      if (!hasFrame || released) return false
-      if (w === width && h === height) {
-        ctx.putImageData(image, 0, 0)
-        return true
-      }
-      if (!scratch) {
-        const c = document.createElement('canvas')
-        c.width = width
-        c.height = height
-        scratch = c.getContext('2d')
-      }
-      if (!scratch) return false
-      scratch.putImageData(image, 0, 0)
-      ctx.drawImage(scratch.canvas, 0, 0, w, h)
-      return true
+    ready() {
+      return presented && !released
     },
     setActive(next) {
       if (next && !active) lastRenderMs = null
@@ -330,15 +335,12 @@ export async function createPipFeed(options: PipFeedOptions = {}): Promise<PipFe
     stats() {
       return {
         frames: stats.frames,
-        painted: stats.painted,
         cpuMsAvg: stats.frames ? stats.cpuMsTotal / stats.frames : 0,
         cpuMsMax: stats.cpuMsMax,
         firstFrameCpuMs: stats.firstFrameCpuMs,
-        latencyMsAvg: stats.painted ? stats.latencyMsTotal / stats.painted : 0,
-        latencyMsMax: stats.latencyMsMax,
         drawCalls: stats.drawCalls,
         triangles: stats.triangles,
-        buffersCreated,
+        hiddenLast: stats.hiddenLast,
         width,
         height,
         active,
@@ -347,7 +349,6 @@ export async function createPipFeed(options: PipFeedOptions = {}): Promise<PipFe
     },
   }
 
-  // Opt-in flag only (`?dash3d=1`): lets the measurement harness read the feed's stats.
   if (typeof window !== 'undefined') (window as unknown as { harborglowDash3d?: unknown }).harborglowDash3d = debugHandle
 
   return feed

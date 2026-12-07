@@ -97,10 +97,21 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted, narro
     const el = panelRef.current
     if (el && el.dataset[key] !== value) el.dataset[key] = value
   }, [])
+  // The live 3D picture lives on its own WebGPU canvas *under* the 2D canvas (which
+  // then only carries the HUD). It is hidden until a 3D frame has actually been
+  // presented, so a slow/failed load never shows a black box.
+  const pipCanvasRef = useRef<HTMLCanvasElement>(null)
+  const showPipCanvas = useCallback((show: boolean) => {
+    const el = pipCanvasRef.current
+    const next = show ? 'visible' : 'hidden'
+    if (el && el.style.visibility !== next) el.style.visibility = next
+  }, [])
+  const lowQuality = useGameStore((s) => s.qualityPreset === 'low')
   const wants3d = decideFeedRenderer({
     flag: isDash3dFlagEnabled(typeof window !== 'undefined' ? window.location?.search : ''),
     viewportId: config.id,
     narrow: !!narrow,
+    lowQuality,
     webgpu: hasWebgpuSurface(),
     failed: false,
   }).use3d
@@ -120,9 +131,11 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted, narro
   // Load / release the 3D feed. Narrow viewports release it; a failure is final until remount.
   useEffect(() => {
     if (!wants3d || pipFailedRef.current) return
+    const pipCanvas = pipCanvasRef.current
+    if (!pipCanvas) return
     let cancelled = false
     let handle: PipFeedHandle | null = null
-    loadPipFeed().then(
+    loadPipFeed(pipCanvas).then(
       (h) => {
         if (cancelled) { h.dispose(); return }
         handle = h
@@ -138,8 +151,9 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted, narro
       cancelled = true
       if (handle && pipRef.current === handle) pipRef.current = null
       handle?.dispose()
+      showPipCanvas(false)
     }
-  }, [wants3d, config.id, markFeed])
+  }, [wants3d, config.id, markFeed, showPipCanvas])
 
   // One subscription per mounted panel to the shared feed ticker. Data is read
   // per frame from the stores (no React re-render, no store writes); the
@@ -160,6 +174,7 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted, narro
       const h = pipRef.current
       pipRef.current = null
       h?.dispose()
+      showPipCanvas(false)
     }
 
     return subscribeFeedFrame((dt, nowSeconds) => {
@@ -192,10 +207,12 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted, narro
       const height = canvas.height
       ctx.fillStyle = '#0a1628'
       ctx.fillRect(0, 0, width, height)
-      markFeed('feedRenderer', drawFeedFrame(ctx, viewportId, width, height, frame, nowSeconds, pipRef.current, onPipError))
+      const path = drawFeedFrame(ctx, viewportId, width, height, frame, nowSeconds, pipRef.current, onPipError)
+      showPipCanvas(path === 'pip')
+      markFeed('feedRenderer', path)
       drawScanlines(ctx, width, height)
     })
-  }, [config.id, markFeed])
+  }, [config.id, markFeed, showPipCanvas])
 
   return (
     <div
@@ -259,11 +276,30 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted, narro
 
         {/* Camera Feed Canvas */}
         <div style={styles.feedContainerStyle}>
+          {wants3d && (
+            <canvas
+              ref={pipCanvasRef}
+              data-dashboard-pip={config.id}
+              width={320}
+              height={240}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                visibility: 'hidden',
+                filter: 'contrast(1.1) saturate(0.9)',
+                pointerEvents: 'none',
+              }}
+            />
+          )}
           <canvas
             ref={canvasRef}
             width={320}
             height={240}
             style={{
+              position: 'relative',
               width: '100%',
               height: '100%',
               objectFit: 'cover',

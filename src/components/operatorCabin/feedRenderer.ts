@@ -10,8 +10,12 @@ import {
 } from './canvasDrawers'
 
 // =============================================================================
-// FEED RENDERER — draws one feed frame, from the live 3D PiP when there is one
-// and otherwise (always, by default) from the 2D schematic drawers.
+// FEED RENDERER — draws one feed frame: the HUD over the live 3D PiP when there
+// is one, otherwise (always, by default) the 2D schematic drawers.
+//
+// The live 3D picture is a separate WebGPU canvas under this 2D canvas (see
+// dash3d/pipFeed.ts), so the 'pip' path only clears this canvas and draws the
+// transparent HUD overlay; the browser composites the two.
 //
 // Pure with respect to Three/React: it only sees the narrow `PipFeedHandle`
 // type, so the panel and its tests never import the lazy 3D chunk.
@@ -26,11 +30,12 @@ function asError(e: unknown): Error {
 /**
  * Draw `frame` into `ctx`.
  *
- * With a `pip` handle for the hook feed the newest 3D frame is painted and the
- * hook HUD drawn over it. Anything else falls through to the 2D drawer *in the
- * same call*, so a feed never shows a blank frame: no handle, a handle with no
- * frame yet, a handle that reports an error, or one that throws. Errors are
- * reported once through `onPipError` so the caller can drop the handle for good.
+ * With a `pip` handle for the hook feed that has presented a frame, this canvas
+ * is cleared and only the hook HUD drawn (the 3D picture shows through from the
+ * canvas beneath). Anything else falls through to the 2D drawer *in the same
+ * call*, so a feed never shows a blank frame: no handle, a handle with no frame
+ * yet, a handle that reports an error, or one that throws. Errors are reported
+ * through `onPipError` so the caller can drop the handle for good.
  */
 export function drawFeedFrame(
   ctx: CanvasRenderingContext2D,
@@ -49,7 +54,8 @@ export function drawFeedFrame(
         onPipError?.(failure)
       } else {
         pip.setCamera(frame.camera)
-        if (pip.paint(ctx, width, height)) {
+        if (pip.ready()) {
+          ctx.clearRect(0, 0, width, height)
           drawHookOverlay(ctx, width, height, frame, true)
           return 'pip'
         }

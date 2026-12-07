@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DASH3D_HEIGHT,
   DASH3D_MAX_FPS,
   DASH3D_VIEWPORTS,
   DASH3D_WIDTH,
@@ -11,7 +12,7 @@ import {
 } from '../dashboard/dashboardFeed3d'
 import { DASHBOARD_VIEWPORT_IDS } from '../../types/CameraPreset'
 
-const ok: Feed3dInput = { flag: true, viewportId: 'hook', narrow: false, webgpu: true, failed: false }
+const ok: Feed3dInput = { flag: true, viewportId: 'hook', narrow: false, lowQuality: false, webgpu: true, failed: false }
 
 describe('isDash3dFlagEnabled', () => {
   it('is on only for dash3d=1', () => {
@@ -58,6 +59,10 @@ describe('decideFeedRenderer', () => {
     expect(decideFeedRenderer({ ...ok, narrow: true })).toEqual({ use3d: false, reason: 'narrow' })
   })
 
+  it('falls back at low quality (no RenderPipeline, shared frame-buffer target would thrash)', () => {
+    expect(decideFeedRenderer({ ...ok, lowQuality: true })).toEqual({ use3d: false, reason: 'low-quality' })
+  })
+
   it('falls back without WebGPU', () => {
     expect(decideFeedRenderer({ ...ok, webgpu: false })).toEqual({ use3d: false, reason: 'no-webgpu' })
   })
@@ -67,20 +72,21 @@ describe('decideFeedRenderer', () => {
   })
 
   it('reports the first reason in precedence order when several apply', () => {
-    const all = { flag: false, viewportId: 'crane' as const, narrow: true, webgpu: false, failed: true }
+    const all = { flag: false, viewportId: 'crane' as const, narrow: true, lowQuality: true, webgpu: false, failed: true }
     expect(decideFeedRenderer(all).reason).toBe('flag-off')
     expect(decideFeedRenderer({ ...all, flag: true }).reason).toBe('not-3d-feed')
     expect(decideFeedRenderer({ ...all, flag: true, viewportId: 'hook' }).reason).toBe('narrow')
-    expect(decideFeedRenderer({ ...all, flag: true, viewportId: 'hook', narrow: false }).reason).toBe('no-webgpu')
-    expect(decideFeedRenderer({ ...all, flag: true, viewportId: 'hook', narrow: false, webgpu: true }).reason).toBe('error')
+    expect(decideFeedRenderer({ ...all, flag: true, viewportId: 'hook', narrow: false }).reason).toBe('low-quality')
+    expect(decideFeedRenderer({ ...all, flag: true, viewportId: 'hook', narrow: false, lowQuality: false }).reason).toBe('no-webgpu')
+    expect(decideFeedRenderer({ ...all, flag: true, viewportId: 'hook', narrow: false, lowQuality: false, webgpu: true }).reason).toBe('error')
   })
 
   it('never selects 3D for any input combination that has a blocker', () => {
     const bools = [false, true]
-    for (const flag of bools) for (const narrow of bools) for (const webgpu of bools) for (const failed of bools) {
+    for (const flag of bools) for (const narrow of bools) for (const lowQuality of bools) for (const webgpu of bools) for (const failed of bools) {
       for (const viewportId of DASHBOARD_VIEWPORT_IDS) {
-        const d = decideFeedRenderer({ flag, viewportId, narrow, webgpu, failed })
-        const allClear = flag && viewportId === 'hook' && !narrow && webgpu && !failed
+        const d = decideFeedRenderer({ flag, viewportId, narrow, lowQuality, webgpu, failed })
+        const allClear = flag && viewportId === 'hook' && !narrow && !lowQuality && webgpu && !failed
         expect(d.use3d).toBe(allClear)
       }
     }
@@ -139,8 +145,10 @@ describe('pipFrameDue', () => {
   })
 })
 
-describe('render target size', () => {
-  it('keeps the readback row pitch 256-byte aligned', () => {
-    expect((DASH3D_WIDTH * 4) % 256).toBe(0)
+describe('PiP canvas size', () => {
+  it('is a positive whole 4:3 size, matching the panel canvas', () => {
+    expect(Number.isInteger(DASH3D_WIDTH) && DASH3D_WIDTH > 0).toBe(true)
+    expect(Number.isInteger(DASH3D_HEIGHT) && DASH3D_HEIGHT > 0).toBe(true)
+    expect(DASH3D_WIDTH * 3).toBe(DASH3D_HEIGHT * 4)
   })
 })

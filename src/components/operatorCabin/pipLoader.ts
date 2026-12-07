@@ -8,7 +8,7 @@ import type { PipFeedHandle } from '../../systems/dashboard/dashboardFeed3d'
 // of the Three-dependent controller.
 // =============================================================================
 
-export async function loadPipFeed(): Promise<PipFeedHandle> {
+export async function loadPipFeed(canvas: HTMLCanvasElement): Promise<PipFeedHandle> {
   const mod = await import('./dash3d/pipFeed')
-  return mod.createPipFeed()
+  return mod.createPipFeed({ canvas })
 }

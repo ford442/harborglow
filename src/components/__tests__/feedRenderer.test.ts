@@ -1,6 +1,7 @@
-// Fallback logic for the Stage 2 3D hook feed (docs/systems/DASHBOARD.md): the
-// feed paints the live PiP frame when there is one and otherwise draws the 2D
-// schematic in the same call, so it never shows a blank frame. Fake handles
+// Fallback logic for the Stage 2 3D hook feed (docs/systems/DASHBOARD.md): when
+// the live PiP canvas has a frame the 2D canvas is cleared and carries only the
+// HUD; otherwise the 2D schematic is drawn in the same call, so a feed never
+// shows a blank frame. Fake handles
 // stand in for the lazy 3D chunk; the canvas is a recording stub.
 import { describe, expect, it, vi } from 'vitest'
 import { drawFeedFrame } from '../operatorCabin/feedRenderer'
@@ -21,7 +22,7 @@ function stubCtx() {
     createLinearGradient: () => gradient,
     createRadialGradient: () => gradient,
   }
-  for (const m of ['fillRect', 'strokeRect', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'fill', 'arc', 'closePath', 'ellipse', 'setLineDash', 'fillText']) {
+  for (const m of ['fillRect', 'clearRect', 'strokeRect', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'fill', 'arc', 'closePath', 'ellipse', 'setLineDash', 'fillText']) {
     ctx[m] = record(m)
   }
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls }
@@ -42,10 +43,10 @@ const frame: FeedFrame = {
   accentColor: '#ff9500',
 }
 
-function fakePip(over: Partial<PipFeedHandle> = {}): PipFeedHandle & { setCamera: ReturnType<typeof vi.fn>; paint: ReturnType<typeof vi.fn> } {
+function fakePip(over: Partial<PipFeedHandle> = {}): PipFeedHandle & { setCamera: ReturnType<typeof vi.fn>; ready: ReturnType<typeof vi.fn> } {
   return {
     setCamera: vi.fn(),
-    paint: vi.fn(() => true),
+    ready: vi.fn(() => true),
     setActive: vi.fn(),
     error: () => null,
     dispose: vi.fn(),
@@ -67,12 +68,12 @@ describe('drawFeedFrame', () => {
     expect(texts(calls).some((t) => String(t).startsWith('TRK '))).toBe(true)
   })
 
-  it('paints the PiP frame and only the HUD over it when a frame is ready', () => {
+  it('clears the 2D canvas and draws only the HUD when the PiP has a frame', () => {
     const { ctx, calls } = stubCtx()
     const pip = fakePip()
     expect(drawFeedFrame(ctx, 'hook', W, H, frame, 0, pip)).toBe('pip')
     expect(pip.setCamera).toHaveBeenCalledWith(frame.camera)
-    expect(pip.paint).toHaveBeenCalledWith(ctx, W, H)
+    expect(calls.some((c) => c[0] === 'clearRect' && c[1] === 0 && c[2] === 0 && c[3] === W && c[4] === H)).toBe(true)
     expect(drewFullBackdrop(calls)).toBe(false)
     expect(texts(calls)).toContain('LIVE 3D')
     expect(texts(calls).some((t) => String(t).startsWith('TRK '))).toBe(true) // telemetry still drawn
@@ -81,11 +82,12 @@ describe('drawFeedFrame', () => {
   it('falls back to 2D while the PiP has no frame yet, without reporting an error', () => {
     const { ctx, calls } = stubCtx()
     const onError = vi.fn()
-    const pip = fakePip({ paint: vi.fn(() => false) })
+    const pip = fakePip({ ready: vi.fn(() => false) })
     expect(drawFeedFrame(ctx, 'hook', W, H, frame, 0, pip, onError)).toBe('2d')
     expect(pip.setCamera).toHaveBeenCalled() // still aimed, so the first frame matches the view
     expect(drewFullBackdrop(calls)).toBe(true)
     expect(texts(calls)).not.toContain('LIVE 3D')
+    expect(calls.some((c) => c[0] === 'clearRect')).toBe(false)
     expect(onError).not.toHaveBeenCalled()
   })
 
@@ -96,14 +98,14 @@ describe('drawFeedFrame', () => {
     const pip = fakePip({ error: () => boom })
     expect(drawFeedFrame(ctx, 'hook', W, H, frame, 0, pip, onError)).toBe('2d')
     expect(onError).toHaveBeenCalledExactlyOnceWith(boom)
-    expect(pip.paint).not.toHaveBeenCalled()
+    expect(pip.ready).not.toHaveBeenCalled()
     expect(drewFullBackdrop(calls)).toBe(true)
   })
 
-  it('falls back to 2D and reports when paint throws', () => {
+  it('falls back to 2D and reports when ready() throws', () => {
     const { ctx, calls } = stubCtx()
     const onError = vi.fn()
-    const pip = fakePip({ paint: vi.fn(() => { throw new Error('putImageData failed') }) })
+    const pip = fakePip({ ready: vi.fn(() => { throw new Error('context lost') }) })
     expect(drawFeedFrame(ctx, 'hook', W, H, frame, 0, pip, onError)).toBe('2d')
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError.mock.calls[0]![0]).toBeInstanceOf(Error)
@@ -131,7 +133,7 @@ describe('drawFeedFrame', () => {
       const pip = fakePip()
       expect(drawFeedFrame(ctx, id, W, H, frame, 0, pip), id).toBe('2d')
       expect(pip.setCamera, id).not.toHaveBeenCalled()
-      expect(pip.paint, id).not.toHaveBeenCalled()
+      expect(pip.ready, id).not.toHaveBeenCalled()
     }
   })
 
