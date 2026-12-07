@@ -181,12 +181,12 @@ export function drawCraneCabView(ctx: CanvasRenderingContext2D, w: number, h: nu
   drawTelemetry(ctx, w, h, frame)
 }
 
-export function drawHookView(ctx: CanvasRenderingContext2D, w: number, h: number, frame: FeedFrame) {
-  ctx.fillStyle = '#0a0a15'
-  ctx.fillRect(0, 0, w, h)
-
-  drawScene(ctx, w, h, frame, 'rgba(255, 215, 0, 0.08)')
-
+/**
+ * Hook-cam HUD drawn over either the schematic scene (2D) or a live 3D frame
+ * (Stage 2 PiP): twistlock lamps, the music-reactive alignment guide, the
+ * telemetry strip and, for 3D, a small LIVE 3D tag so the two are never confused.
+ */
+export function drawHookOverlay(ctx: CanvasRenderingContext2D, w: number, h: number, frame: FeedFrame, live3d = false) {
   // Twistlock indicators
   ctx.fillStyle = frame.twistlockEngaged ? '#00ff00' : '#ff4757'
   ctx.fillRect(8, 8, 8, 12)
@@ -201,7 +201,24 @@ export function drawHookView(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.lineTo(w * 0.5, h * 0.3 + pulse)
   ctx.stroke()
 
+  if (live3d) {
+    ctx.font = '9px monospace'
+    ctx.textBaseline = 'top'
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
+    ctx.fillRect(w / 2 - 24, 4, 48, 13)
+    ctx.fillStyle = '#00ff88'
+    ctx.fillText('LIVE 3D', w / 2 - ctx.measureText('LIVE 3D').width / 2, 7)
+  }
+
   drawTelemetry(ctx, w, h, frame)
+}
+
+export function drawHookView(ctx: CanvasRenderingContext2D, w: number, h: number, frame: FeedFrame) {
+  ctx.fillStyle = '#0a0a15'
+  ctx.fillRect(0, 0, w, h)
+
+  drawScene(ctx, w, h, frame, 'rgba(255, 215, 0, 0.08)')
+  drawHookOverlay(ctx, w, h, frame)
 }
 
 export function drawDroneView(ctx: CanvasRenderingContext2D, w: number, h: number, frame: FeedFrame) {

@@ -10,7 +10,8 @@ import type { DashboardViewportId } from '../../types/CameraPreset';
 import { subscribeFeedFrame } from './feedTicker';
 import { SHIP_COLORS } from '../DesignSystem';
 import { trafficSystem, useDockedShip } from '../../systems/trafficSystem';
-import { drawCraneCabView, drawHookView, drawDroneView, drawUnderwaterView, drawScanlines, type FeedFrame } from './canvasDrawers';
+import { drawScanlines, type FeedFrame } from './canvasDrawers';
+import { drawFeedFrame } from './feedRenderer';
 import { moonSystem, MoonPhaseName, MOON_PHASES } from '../../systems/moonSystem';
 import { useSwaySystem } from '../../systems/swaySystem';
 import { useWeatherSystem, WeatherType } from '../../systems/weatherSystem';
@@ -131,12 +132,7 @@ export function CameraPanel({ config, slot, visible, cameraMode, promoted }: Cam
       const height = canvas.height
       ctx.fillStyle = '#0a1628'
       ctx.fillRect(0, 0, width, height)
-      switch (viewportId) {
-        case 'crane': drawCraneCabView(ctx, width, height, frame); break
-        case 'hook': drawHookView(ctx, width, height, frame); break
-        case 'drone': drawDroneView(ctx, width, height, frame); break
-        case 'underwater': drawUnderwaterView(ctx, width, height, frame, nowSeconds); break
-      }
+      drawFeedFrame(ctx, viewportId, width, height, frame, nowSeconds, null)
       drawScanlines(ctx, width, height)
     })
   }, [config.id])
