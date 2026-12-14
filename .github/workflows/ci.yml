@@ -303,7 +303,9 @@ jobs:
     # evaluation (blank page) while every other gate stayed green: e2e-visual
     # saw it but was not a merge gate, and its retries outlived its timeout so
     # GitHub reported "cancelled". This job is small, never retried, and tight.
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's Chromium install is unsupported on ubuntu-26.04 (what
+    # ubuntu-latest became in Nov 2026), which failed every run on main.
+    runs-on: ubuntu-24.04
     timeout-minutes: 6
     needs: gate-lockfile
     permissions:
@@ -390,7 +392,9 @@ jobs:
           echo "All CI merge gates passed."
 
   e2e-visual:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's Chromium install is unsupported on ubuntu-26.04 (what
+    # ubuntu-latest became in Nov 2026), which failed every run on main.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs: [changes, gate-lockfile]
     if: github.event_name == 'push' || needs.changes.outputs.visual == 'true' || needs.changes.outputs.audio == 'true'
