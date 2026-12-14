@@ -16,6 +16,7 @@ import {
   decodeAnalysis,
   encodeCommand,
 } from './audioProtocol'
+import { wasmAssetBase } from '../wasmBase'
 
 export type AudioRuntimeStatus =
   | 'idle'
@@ -379,10 +380,10 @@ export class AudioRuntime {
   }
 
   private async loadAudioModule(): Promise<{ module: WebAssembly.Module; simd: boolean }> {
-    const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'
+    const base = wasmAssetBase()
     const candidates = [
-      { url: `${base}wasm/harborglow_audio_shared_simd.wasm`, simd: true },
-      { url: `${base}wasm/harborglow_audio_shared.wasm`, simd: false },
+      { url: `${base}harborglow_audio_shared_simd.wasm`, simd: true },
+      { url: `${base}harborglow_audio_shared.wasm`, simd: false },
     ]
     let lastError: unknown
     for (const candidate of candidates) {

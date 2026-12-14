@@ -16,17 +16,6 @@ function gzipKb(bytes) {
   return gzipSync(bytes).byteLength / 1024
 }
 
-function chunkPrefix(filename) {
-  const base = filename.replace(/\.(js|css)$/, '')
-  const hashIdx = base.lastIndexOf('-')
-  if (hashIdx <= 0) return base
-  const tail = base.slice(hashIdx + 1)
-  if (/^[A-Za-z0-9_-]{6,}$/.test(tail)) {
-    return base.slice(0, hashIdx)
-  }
-  return base
-}
-
 function findChunks(prefix) {
   if (!existsSync(distAssets)) return []
   return readdirSync(distAssets).filter((name) => {

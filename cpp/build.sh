@@ -10,6 +10,7 @@
 #   ./build.sh clean                   # clean artifacts
 #   ./build.sh --allow-missing-emsdk   # skip when em++ is absent (exit 0)
 #   ALLOW_MISSING_EMSDK=1 ./build.sh   # same skip via env
+#   ALLOW_WASM_TOOLCHAIN_DRIFT=1 ./build.sh  # build with a non-pinned emsdk (manifest not rewritten)
 #
 # Prerequisites:
 #   • Emscripten SDK ≥ 3.1:  https://emscripten.org/docs/getting_started/
@@ -43,7 +44,7 @@ if [[ "${ALLOW_MISSING_EMSDK:-0}" == "1" ]]; then
 fi
 
 EMSDK_ENV=""
-for candidate in "${EMSDK_ENV:-}" /content/buil*/emsdk/emsdk_env.sh "$HOME"/emsdk/emsdk_env.sh; do
+for candidate in "${EMSDK_ENV:-}" "$HOME"/emsdk/emsdk_env.sh; do
   if [[ -n "$candidate" && -f "$candidate" ]]; then
     EMSDK_ENV="$candidate"
     break
@@ -65,8 +66,28 @@ if [[ "$TARGET" != "debug-native" && "$TARGET" != "clean" ]] && ! command -v em+
   exit 1
 fi
 
+SKIP_MANIFEST=0
 if command -v em++ &>/dev/null; then
-  echo "🔧  em++ $(em++ --version | head -1)"
+  EM_VERSION_LINE="$(em++ --version | head -1)"
+  echo "🔧  em++ ${EM_VERSION_LINE}"
+
+  # The committed binaries and manifest are produced by the emsdk pinned in
+  # ci.yml; anything else writes provenance gate-wasm rejects. Only the
+  # release build is affected — debug builds go to .build/debug/.
+  if [[ "$TARGET" == "all" ]]; then
+    PINNED="$(node ../scripts/emsdk-pin.mjs 2>/dev/null || true)"
+    if [[ -n "$PINNED" ]] && ! grep -qE "(^|[^0-9.])${PINNED//./\\.}([^0-9.]|$)" <<<"$EM_VERSION_LINE"; then
+      if [[ "${ALLOW_WASM_TOOLCHAIN_DRIFT:-0}" == "1" ]]; then
+        echo "⚠️  em++ is not the pinned emsdk ${PINNED}; building anyway and leaving public/wasm/manifest.json untouched (ALLOW_WASM_TOOLCHAIN_DRIFT=1)." >&2
+        SKIP_MANIFEST=1
+      else
+        echo "error: ci.yml pins emsdk ${PINNED} but this machine has: ${EM_VERSION_LINE}" >&2
+        echo "  Install the pinned release:  emsdk install ${PINNED} && emsdk activate ${PINNED}" >&2
+        echo "  Or set ALLOW_WASM_TOOLCHAIN_DRIFT=1 to build anyway (manifest is not rewritten; do not commit the binaries)." >&2
+        exit 1
+      fi
+    fi
+  fi
 fi
 
 case "$TARGET" in
@@ -88,6 +109,6 @@ case "$TARGET" in
     ;;
 esac
 
-if [[ "$TARGET" == "all" ]]; then
+if [[ "$TARGET" == "all" && "$SKIP_MANIFEST" == "0" ]]; then
   node ../scripts/write-wasm-manifest.mjs
 fi

@@ -1,3 +1,5 @@
+import js from '@eslint/js'
+import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
@@ -11,7 +13,7 @@ const noBareStore = {
 
 export default tseslint.config(
   // Ignore build output and config files
-  { ignores: ['dist'] },
+  { ignores: ['dist', 'scripts/archive/**'] },
 
   // TypeScript source files
   {
@@ -38,6 +40,25 @@ export default tseslint.config(
         minimumDescriptionLength: 10,
       }],
       '@typescript-eslint/no-redeclare': 'error',
+    },
+  },
+
+  // AudioWorklet processor + Node build scripts (plain JS/ESM).
+  {
+    files: ['src/**/*.js', 'scripts/**/*.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+    rules: {
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: ['src/systems/audio/worklet/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { AudioWorkletProcessor: 'readonly', registerProcessor: 'readonly', sampleRate: 'readonly', currentTime: 'readonly', currentFrame: 'readonly' },
     },
   },
 

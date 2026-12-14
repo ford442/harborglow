@@ -25,11 +25,11 @@ export default defineConfig({
     : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
-    viewport: { width: 1280, height: 720 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     ...devices['Desktop Chrome'],
+    viewport: { width: 1280, height: 720 },
     launchOptions: {
       args: [
         '--use-gl=angle',
@@ -39,10 +39,10 @@ export default defineConfig({
     },
   },
   expect: {
+    timeout: 15_000,
     toHaveScreenshot: {
       maxDiffPixelRatio: 0.05,
       animations: 'disabled',
-      timeout: 15_000,
     },
   },
   projects: [
