@@ -164,6 +164,9 @@ jobs:
       - name: Type-check tests
         run: npm run typecheck:tests
 
+      - name: Type-check build and e2e config
+        run: npm run typecheck:node
+
   gate-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

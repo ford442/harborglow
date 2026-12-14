@@ -69,6 +69,7 @@ step "gate-lockfile (check-lockfile)" bash scripts/check-lockfile.sh
 step "check-duplicate-assets (check:duplicate-assets)" npm run check:duplicate-assets
 step "gate-typecheck (typecheck)" npm run typecheck
 step "gate-typecheck (typecheck:tests)" npm run typecheck:tests
+step "gate-typecheck (typecheck:node)" npm run typecheck:node
 step "gate-lint (lint)" npm run lint
 step "gate-lint (knip unused files)" npm run knip -- --include files
 

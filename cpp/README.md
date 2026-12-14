@@ -52,7 +52,7 @@ source ~/emsdk/emsdk_env.sh
 # 2. Build from this directory
 cd /path/to/harborglow/cpp
 ./build.sh          # optimised release (fails if em++ is missing)
-./build.sh debug    # DWARF + ASSERTIONS (no ASan on standalone WASM)
+./build.sh debug    # DWARF + ASSERTIONS → cpp/.build/debug/ (all 4 variants; load with ?wasm=debug)
 make debug-native   # host ASan/UBSan tests
 make compile-commands  # gitignored cpp/compile_commands.json for clangd
 make tidy           # optional clang-tidy (does not fail CI)
@@ -117,7 +117,7 @@ drift.
   without that file use committed `compile_flags.txt` (`--target=wasm32`,
   `-msimd128`, `-matomics`, `-mbulk-memory`, empty `DSP_EXPORT` /
   `EMSCRIPTEN_KEEPALIVE` macros).
-- **Debug:** `make debug` / `make debug-wasm` is DWARF + `ASSERTIONS` only.
+- **Debug:** `make debug` / `make debug-wasm` is DWARF + `ASSERTIONS` only, written to `cpp/.build/debug/` (never `public/wasm/`).
   ASan + `SAFE_HEAP` need JS glue and a growing heap; they are not valid on
   `STANDALONE_WASM` + `--no-entry`. Host sanitizers: `make debug-native`.
 

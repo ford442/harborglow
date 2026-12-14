@@ -18,6 +18,7 @@
 // =============================================================================
 
 import { fft2d as jsFft2d, fft2dR2C as jsFft2dR2C, fft2dC2R as jsFft2dC2R } from './ocean/fft2d'
+import { wasmAssetBase } from './wasmBase'
 
 const HULL_NORMAL_DELTA = 0.3
 const HULL_MAX_COUNT = 256
@@ -1032,14 +1033,12 @@ class WasmDSPSystem {
   private async _load(): Promise<void> {
     this._status = 'loading'
     try {
-      const base = typeof import.meta !== 'undefined'
-        ? (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'
-        : './'
+      const base = wasmAssetBase()
       const candidates: Array<{ url: string; simd: boolean }> = []
       if (wasmSimdSupported()) {
-        candidates.push({ url: `${base}wasm/harborglow_dsp_simd.wasm`, simd: true })
+        candidates.push({ url: `${base}harborglow_dsp_simd.wasm`, simd: true })
       }
-      candidates.push({ url: `${base}wasm/harborglow_dsp.wasm`, simd: false })
+      candidates.push({ url: `${base}harborglow_dsp.wasm`, simd: false })
 
       let lastError: unknown
       for (const candidate of candidates) {

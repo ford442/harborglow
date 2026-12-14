@@ -8,7 +8,8 @@
 #
 # Targets:
 #   make                 — build optimised WASM (output → ../public/wasm/)
-#   make debug / debug-wasm — DWARF + ASSERTIONS (no ASan on standalone WASM)
+#   make debug / debug-wasm — DWARF + ASSERTIONS, all 4 variants → .build/debug/
+#                        (never touches ../public/wasm; load with ?wasm=debug)
 #   make debug-native    — host ASan/UBSan test binary
 #   make test            — native assertion harness (host c++)
 #   make bench           — native micro-benchmarks
@@ -127,17 +128,37 @@ $(OUT_SIMD): $(AUDIO_CXX) $(RING_SHARED_O) $(HEADER) $(EXPORTS_JS) | $(OUT_DIR)
 	@echo "✅  Shared SIMD audio build → $(OUT_SIMD)"
 
 # ---------------------------------------------------------------------------
-# Debug WASM — DWARF + assertions. ASan/SAFE_HEAP need JS glue and a growing
+# Debug WASM — DWARF + assertions, all four variants the browser loads
+# (scalar + SIMD, core DSP + shared audio engine). Output goes to
+# $(DEBUG_DIR), never public/wasm/, so the committed release binaries and
+# manifest are untouched. Load them in the dev server with `?wasm=debug`
+# (see src/systems/wasmBase.ts). ASan/SAFE_HEAP need JS glue and a growing
 # memory model; they are not valid on STANDALONE_WASM --no-entry reactors.
 # ---------------------------------------------------------------------------
+DEBUG_DIR := $(BUILD_DIR)/debug
+DEBUG_FLAGS := -O0 -g -s ASSERTIONS=2
+
 .PHONY: debug debug-wasm
 debug: debug-wasm
-debug-wasm: $(RING_CORE_O) $(OUT_DIR)
-	$(CXX) $(CORE_CXX) $(RING_CORE_O) $(BASE_FLAGS) \
-	    -O0 -g \
-	    -s ASSERTIONS=2 \
-	    -o $(OUT_WASM)
-	@echo "🐞  Debug WASM (DWARF + ASSERTIONS, no ASan) → $(OUT_WASM)"
+debug-wasm: $(DEBUG_DIR)/harborglow_dsp.wasm $(DEBUG_DIR)/harborglow_dsp_simd.wasm \
+		$(DEBUG_DIR)/harborglow_audio_shared.wasm $(DEBUG_DIR)/harborglow_audio_shared_simd.wasm
+	@echo "🐞  Debug WASM (DWARF + ASSERTIONS, no ASan) → cpp/$(DEBUG_DIR)/"
+	@echo "    Load it: npm run dev, then open the app with ?wasm=debug"
+
+$(DEBUG_DIR):
+	mkdir -p $(DEBUG_DIR)
+
+$(DEBUG_DIR)/harborglow_dsp.wasm: $(CORE_CXX) $(RING_CORE_O) $(HEADER) $(EXPORTS_JS) | $(DEBUG_DIR)
+	$(CXX) $(CORE_CXX) $(RING_CORE_O) $(BASE_FLAGS) $(DEBUG_FLAGS) -o $@
+
+$(DEBUG_DIR)/harborglow_dsp_simd.wasm: $(CORE_CXX) $(RING_CORE_O) $(HEADER) $(EXPORTS_JS) | $(DEBUG_DIR)
+	$(CXX) $(CORE_CXX) $(RING_CORE_O) $(BASE_FLAGS) $(DEBUG_FLAGS) -msimd128 -o $@
+
+$(DEBUG_DIR)/harborglow_audio_shared.wasm: $(AUDIO_CXX) $(RING_SHARED_O) $(HEADER) $(EXPORTS_JS) | $(DEBUG_DIR)
+	$(CXX) $(AUDIO_CXX) $(RING_SHARED_O) $(SHARED_FLAGS) $(DEBUG_FLAGS) -o $@
+
+$(DEBUG_DIR)/harborglow_audio_shared_simd.wasm: $(AUDIO_CXX) $(RING_SHARED_O) $(HEADER) $(EXPORTS_JS) | $(DEBUG_DIR)
+	$(CXX) $(AUDIO_CXX) $(RING_SHARED_O) $(SHARED_FLAGS) $(DEBUG_FLAGS) -msimd128 -o $@
 
 # ---------------------------------------------------------------------------
 # Native tests / benches (host compiler, no Emscripten)
