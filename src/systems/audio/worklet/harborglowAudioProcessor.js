@@ -2,7 +2,7 @@ const COMMAND_RING_PTR = 24 * 1024 * 1024
 const ANALYSIS_RING_PTR = 26 * 1024 * 1024
 const COMMAND_CAPACITY = 1024
 // Must match PROTOCOL_VERSION in audioProtocol.ts and the engine.
-const PROTOCOL_VERSION = 2
+const PROTOCOL_VERSION = 3
 const COMMAND_BYTES = 80
 const ANALYSIS_CAPACITY = 8
 const ANALYSIS_BYTES = 1088

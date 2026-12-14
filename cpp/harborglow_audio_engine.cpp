@@ -24,7 +24,16 @@ constexpr int MAX_VOICES = 64;
 constexpr int MAX_DELAY_SAMPLES = 192000;
 constexpr int MAX_RENDER_BLOCK = 1024;
 constexpr int ROOM_IR_CAPACITY = 4096;
-constexpr int PROTOCOL_VERSION = 2;
+constexpr int PROTOCOL_VERSION = 3;
+// Per-voice output scale. Until protocol v3 the delay tap was summed at full
+// level even with delay off, doubling every voice at low frequencies; this is
+// the old 0.16 × 2, so music and SFX keep their loudness with a flat response.
+constexpr float VOICE_GAIN = 0.32f;
+// At or above this the low-pass is bypassed: a one-pole at 20 kHz is already
+// −1.1 dB at 18 kHz, so "filter off" must really be off.
+constexpr float LOWPASS_BYPASS_HZ = 20000.0f;
+// Time constant for delay_mix changes, so the tap fades instead of clicking.
+constexpr float DELAY_MIX_SMOOTHING_SECONDS = 0.01f;
 constexpr int COMMAND_QUEUE_CAPACITY = 1024;
 
 enum CommandType : std::int32_t {
@@ -53,7 +62,8 @@ struct CommandRecord {
     float chorus_depth;
     std::uint8_t room_preset;
     std::uint8_t room_mix;
-    std::uint8_t reserved_a[2];
+    std::uint8_t delay_mix;
+    std::uint8_t reserved_a;
     double frame;
     std::uint32_t note_id;
     std::uint32_t reserved_b;
@@ -62,6 +72,7 @@ struct CommandRecord {
 static_assert(sizeof(CommandRecord) == 80, "command record is 80 bytes");
 static_assert(offsetof(CommandRecord, lowpass_hz) == 36, "lowpass_hz offset");
 static_assert(offsetof(CommandRecord, room_preset) == 60, "room_preset offset");
+static_assert(offsetof(CommandRecord, delay_mix) == 62, "delay_mix offset");
 static_assert(offsetof(CommandRecord, frame) == 64, "frame offset");
 static_assert(offsetof(CommandRecord, note_id) == 72, "note_id offset");
 
@@ -102,6 +113,9 @@ float distortion_amount = 0.0f;
 int bit_depth = 24;
 float delay_seconds = 0.0f;
 float delay_feedback = 0.0f;
+// Level of the delay/chorus tap. Target from SetEffects; delay_wet follows it.
+float delay_mix = 0.0f;
+float delay_wet = 0.0f;
 float chorus_depth = 0.0f;
 float room_mix = 0.0f;
 int room_preset = 0;
@@ -231,7 +245,7 @@ void render_span(float* out_left, float* out_right, int frame_count, BlockLevels
                 if (envelope <= 0.0f) {
                     continue;
                 }
-                mixed += oscillator_sample(voice) * envelope * voice.velocity * 0.16f;
+                mixed += oscillator_sample(voice) * envelope * voice.velocity * VOICE_GAIN;
                 voice.phase = wrap_phase(
                     voice.phase + TWO_PI * voice.frequency / engine_sample_rate);
                 voice.mod_phase = wrap_phase(
@@ -248,8 +262,15 @@ void render_span(float* out_left, float* out_right, int frame_count, BlockLevels
             std::fill(wet_block.begin(), wet_block.begin() + block, 0.0f);
         }
 
+        const bool lowpass_active = lowpass_hz < LOWPASS_BYPASS_HZ;
         const float filter_coefficient = 1.0f -
             std::exp(-TWO_PI * lowpass_hz / engine_sample_rate);
+        // The tap only exists while delay or chorus is on; otherwise the dry
+        // signal passes alone (no x[n] + x[n-1] comb).
+        const bool tap_active = delay_seconds > 0.0f || chorus_depth > 0.0f;
+        const float wet_target = tap_active ? delay_mix : 0.0f;
+        const float wet_step = 1.0f -
+            std::exp(-1.0f / (DELAY_MIX_SMOOTHING_SECONDS * engine_sample_rate));
         const int base_delay = std::clamp(
             static_cast<int>(delay_seconds * engine_sample_rate),
             1, MAX_DELAY_SAMPLES - 1024);
@@ -265,17 +286,29 @@ void render_span(float* out_left, float* out_right, int frame_count, BlockLevels
             const int read = (delay_cursor - delay_samples + MAX_DELAY_SAMPLES) %
                 MAX_DELAY_SAMPLES;
 
-            float left = dry_block[static_cast<std::size_t>(frame)] +
-                wet_block[static_cast<std::size_t>(frame)] * room_mix +
-                delay_left[static_cast<std::size_t>(read)];
-            float right = dry_block[static_cast<std::size_t>(frame)] +
-                wet_block[static_cast<std::size_t>(frame)] * room_mix +
-                delay_right[static_cast<std::size_t>(read)];
+            delay_wet += wet_step * (wet_target - delay_wet);
+            if (wet_target <= 0.0f && delay_wet < 1e-6f) {
+                delay_wet = 0.0f;
+            }
 
-            filter_left += filter_coefficient * (left - filter_left);
-            filter_right += filter_coefficient * (right - filter_right);
-            left = filter_left;
-            right = filter_right;
+            float left = dry_block[static_cast<std::size_t>(frame)] +
+                wet_block[static_cast<std::size_t>(frame)] * room_mix;
+            float right = left;
+            if (delay_wet > 0.0f) {
+                left += delay_left[static_cast<std::size_t>(read)] * delay_wet;
+                right += delay_right[static_cast<std::size_t>(read)] * delay_wet;
+            }
+
+            if (lowpass_active) {
+                filter_left += filter_coefficient * (left - filter_left);
+                filter_right += filter_coefficient * (right - filter_right);
+                left = filter_left;
+                right = filter_right;
+            } else {
+                // Track the input so re-engaging the filter does not click.
+                filter_left = left;
+                filter_right = right;
+            }
             if (distortion_amount > 0.0f) {
                 const float drive = 1.0f + distortion_amount * 12.0f;
                 left = std::tanh(left * drive) / std::tanh(drive);
@@ -348,6 +381,7 @@ int dsp_audio_engine_init(float sample_rate) {
     std::fill(delay_left.begin(), delay_left.end(), 0.0f);
     std::fill(delay_right.begin(), delay_right.end(), 0.0f);
     delay_cursor = 0;
+    delay_wet = 0.0f;
     filter_left = filter_right = 0.0f;
     command_head = command_count = 0;
     rebuild_room();
@@ -391,13 +425,14 @@ extern "C" AUDIO_EXPORT
 void dsp_audio_engine_set_effects(
         float requested_lowpass_hz, float requested_distortion, int requested_bit_depth,
         float requested_delay_seconds, float requested_delay_feedback,
-        float requested_chorus_depth, int requested_room_preset,
-        float requested_room_mix) {
+        float requested_delay_mix, float requested_chorus_depth,
+        int requested_room_preset, float requested_room_mix) {
     lowpass_hz = std::clamp(requested_lowpass_hz, 20.0f, engine_sample_rate * 0.49f);
     distortion_amount = std::clamp(requested_distortion, 0.0f, 1.0f);
     bit_depth = std::clamp(requested_bit_depth, 2, 24);
     delay_seconds = std::clamp(requested_delay_seconds, 0.0f, 2.0f);
     delay_feedback = std::clamp(requested_delay_feedback, 0.0f, 0.95f);
+    delay_mix = std::clamp(requested_delay_mix, 0.0f, 1.0f);
     chorus_depth = std::clamp(requested_chorus_depth, 0.0f, 1.0f);
     requested_room_preset = std::clamp(requested_room_preset, 0, 4);
     requested_room_mix = std::clamp(requested_room_mix, 0.0f, 1.0f);
@@ -544,7 +579,8 @@ void apply_command(const CommandRecord& command) {
         case COMMAND_SET_EFFECTS:
             dsp_audio_engine_set_effects(
                 command.lowpass_hz, command.distortion, command.bit_depth,
-                command.delay_seconds, command.delay_feedback, command.chorus_depth,
+                command.delay_seconds, command.delay_feedback,
+                static_cast<float>(command.delay_mix) / 255.0f, command.chorus_depth,
                 command.room_preset, static_cast<float>(command.room_mix) / 255.0f);
             break;
         default:

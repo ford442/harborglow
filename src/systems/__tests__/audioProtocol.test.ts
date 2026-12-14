@@ -69,7 +69,7 @@ describe('shared audio SPSC protocol', () => {
   })
 })
 
-describe('command record v2', () => {
+describe('command record v3', () => {
   it('encodes the scheduling frame and note id after the v1 fields', () => {
     const view = new DataView(new ArrayBuffer(COMMAND_BYTES))
     encodeCommand(view, {
@@ -85,6 +85,18 @@ describe('command record v2', () => {
     expect(view.getFloat32(8, true)).toBe(440)
     expect(view.getFloat64(64, true)).toBe(2 ** 40 + 3)
     expect(view.getUint32(72, true)).toBe(0xfffffffe)
+  })
+
+  it('encodes delay_mix as a byte after room_mix', () => {
+    const view = new DataView(new ArrayBuffer(COMMAND_BYTES))
+    encodeCommand(view, { type: AudioCommandType.SetEffects, roomMix: 1, delayMix: 0.5 })
+    expect(view.getUint8(61)).toBe(255)
+    expect(view.getUint8(62)).toBe(128)
+    expect(view.getUint8(63)).toBe(0)
+    encodeCommand(view, { type: AudioCommandType.SetEffects, delayMix: 3 })
+    expect(view.getUint8(62)).toBe(255)
+    encodeCommand(view, { type: AudioCommandType.SetEffects })
+    expect(view.getUint8(62)).toBe(0)
   })
 
   it('defaults to "apply now" (frame 0)', () => {

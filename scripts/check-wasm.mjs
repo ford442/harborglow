@@ -287,13 +287,13 @@ for (const binary of binaryPaths.slice(2)) {
 }
 
 /**
- * Protocol v2 golden on the shipped artifact: a NoteOn queued for frame 300
+ * Protocol v3 golden on the shipped artifact: a NoteOn queued for frame 300
  * must start on frame 300, not at the start of the 128-frame quantum
  * (frame 256) that drains it.
  */
 function checkScheduledOnset(binary, api, sharedMemory) {
   api._initialize?.()
-  if (api.dsp_audio_engine_protocol_version() !== 2) fail(`${binary} is not protocol v2`)
+  if (api.dsp_audio_engine_protocol_version() !== 3) fail(`${binary} is not protocol v3`)
   const recordBytes = api.dsp_audio_engine_command_bytes()
   if (recordBytes !== 80) fail(`${binary} command record is ${recordBytes} bytes, expected 80`)
   if (!api.dsp_audio_engine_init(48000)) fail(`${binary} rejected 48 kHz`)
