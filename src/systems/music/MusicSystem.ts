@@ -2,7 +2,7 @@ import type { ShipType } from '../../store/gameStoreTypes'
 import { getBandInfo, BandInfo } from './musicTracks'
 import { getLyrics, LyricEntry } from './lyrics'
 import { createSynthChain, SynthChainConfig } from './musicSynthChains'
-import { AcousticSpace, audioRuntime } from '../audio/AudioRuntime'
+import { AcousticSpace, DEFAULT_DELAY_MIX, audioRuntime } from '../audio/AudioRuntime'
 import { positionToBeats, scheduleLoop, scheduleSequence, transport } from '../audio/transport'
 import { unlockAudio } from '../audio/voices'
 
@@ -52,7 +52,9 @@ const ROOM_BY_SHIP: Record<ShipType, AcousticSpace> = {
 }
 
 /** Bus effects a track may set; cleared when music stops (the room is left to the scene). */
-const DRY_MUSIC_BUS = { distortion: 0, bitDepth: 24, delaySeconds: 0, delayFeedback: 0, chorusDepth: 0 }
+const DRY_MUSIC_BUS = {
+    distortion: 0, bitDepth: 24, delaySeconds: 0, delayFeedback: 0, delayMix: DEFAULT_DELAY_MIX, chorusDepth: 0,
+}
 
 const CLIMAX_SECONDS = 5
 

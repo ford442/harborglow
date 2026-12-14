@@ -9,8 +9,11 @@ export const COMMAND_CAPACITY = 1024
  * the worklet and the engine (`dsp_audio_engine_protocol_version`) must agree
  * or AudioRuntime falls back to native Web Audio.
  */
-export const PROTOCOL_VERSION = 2
-/** v2 record: the v1 64 bytes + frame (f64 @64) + note id (u32 @72) + reserved. */
+export const PROTOCOL_VERSION = 3
+/**
+ * v2 record: the v1 64 bytes + frame (f64 @64) + note id (u32 @72) + reserved.
+ * v3: delay_mix (u8 × 255 @62), the delay / chorus tap level.
+ */
 export const COMMAND_BYTES = 80
 export const ANALYSIS_CAPACITY = 8
 export const ANALYSIS_BYTES = 1088
@@ -49,6 +52,8 @@ export interface AudioCommand {
   bitDepth?: number
   delaySeconds?: number
   delayFeedback?: number
+  /** Delay / chorus tap level, 0..1. Ignored while delay and chorus are both 0. */
+  delayMix?: number
   chorusDepth?: number
   roomPreset?: number
   roomMix?: number
@@ -149,6 +154,7 @@ export function encodeCommand(view: DataView, command: AudioCommand): void {
   view.setFloat32(56, command.chorusDepth ?? 0, true)
   view.setUint8(60, command.roomPreset ?? 0)
   view.setUint8(61, Math.round((command.roomMix ?? 0) * 255))
+  view.setUint8(62, Math.round(Math.min(1, Math.max(0, command.delayMix ?? 0)) * 255))
   view.setFloat64(64, command.frame ?? 0, true)
   view.setUint32(72, command.noteId ?? 0, true)
 }

@@ -19,6 +19,23 @@ The engine renders every voice into **one bus** with global effects
 graph: timbre is waveform + envelope + level. SFX must not call `setEffects`
 to fake a per-sound filter — it changes everything that is playing.
 
+### Output stage (protocol v3)
+
+Dry settings are a wire: one full-velocity sine at sustain 1.0 comes out at
+`VOICE_GAIN` (0.32) peak, flat to ±0.5 dB from 100 Hz to 18 kHz
+(`make test` in `cpp/`). Two things make that true:
+
+- The delay / chorus tap is summed at `delayMix` (default `DEFAULT_DELAY_MIX`,
+  0.5), and only while `delaySeconds` or `chorusDepth` is non-zero; mix changes
+  fade over ~10 ms. Up to protocol v2 the tap was always summed at full level,
+  so "delay off" rendered `x[n] + x[n-1]`: +6 dB low, −3.4 dB at 18 kHz.
+- `lowpassHz` ≥ 20000 bypasses the low-pass (a one-pole at 20 kHz is −1.1 dB at
+  18 kHz).
+
+Voice gain was doubled (0.16 → 0.32) in the same change, so voices keep the
+loudness they had at low and mid frequencies, and an echo at the default mix is
+as loud as before. The native fallback uses the same `VOICE_GAIN`.
+
 The engine ABI has no pitch / level update command, so `Drone` re-voices on a
 change and throttles to audible steps (¼ semitone, 1 dB). Write a drone's
 level once per update, not twice.
@@ -42,7 +59,7 @@ events fire — the beat they belong to comes from the clock. Repeating events
 realign to the next occurrence after a late start, seek, or lag spike instead of
 replaying missed steps.
 
-## Sample-accurate scheduling (command protocol v2)
+## Sample-accurate scheduling (command protocol v2+)
 
 Every command record carries the AudioContext **frame** it takes effect at
 (`AudioCommand.frame`, layout in `cpp/harborglow_audio_engine.h`). The engine

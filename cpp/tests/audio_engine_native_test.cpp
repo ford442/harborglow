@@ -32,7 +32,7 @@ bool rms_sane(float rms) {
     return std::isfinite(rms) && rms > 1e-4f && rms <= 1.5f;
 }
 
-// Mirror of the v2 wire record (harborglow_audio_engine.h). The size check in
+// Mirror of the v3 wire record (harborglow_audio_engine.h). The size check in
 // main() fails if the engine's layout moves without this test.
 struct Command {
     std::int32_t type = 0;
@@ -52,13 +52,18 @@ struct Command {
     float chorus_depth = 0.0f;
     std::uint8_t room_preset = 0;
     std::uint8_t room_mix = 0;
-    std::uint8_t reserved_a[2] = {0, 0};
+    std::uint8_t delay_mix = 0;
+    std::uint8_t reserved_a = 0;
     double frame = 0.0;
     std::uint32_t note_id = 0;
     std::uint32_t reserved_b = 0;
 };
 
 constexpr int QUANTUM = 128;
+constexpr float SAMPLE_RATE = 48000.0f;
+// VOICE_GAIN in harborglow_audio_engine.cpp: a full-velocity sine at sustain
+// 1.0 peaks here, so its RMS is VOICE_GAIN / sqrt(2) at unity bus gain.
+constexpr float VOICE_GAIN = 0.32f;
 
 Command note_on(int voice_id, double frame, std::uint32_t note_id = 0) {
     Command command;
@@ -166,6 +171,115 @@ void test_scheduled_onsets() {
     expect_true("queue drained", dsp_audio_engine_pending() == 0);
 }
 
+struct Effects {
+    float lowpass_hz = 20000.0f;
+    float delay_seconds = 0.0f;
+    float delay_feedback = 0.0f;
+    float delay_mix = 0.0f;
+    float chorus_depth = 0.0f;
+};
+
+float db(float gain) {
+    return 20.0f * std::log10(std::max(gain, 1e-9f));
+}
+
+/**
+ * Bus gain for one sustained full-scale sine voice at `hz`, measured as output
+ * RMS over one second after a settle period (envelope, delay fill, mix fade).
+ * Left and right are measured separately and must agree for a dry room.
+ */
+void sine_gain(float hz, const Effects& fx, float& left_gain, float& right_gain) {
+    dsp_audio_engine_init(SAMPLE_RATE);
+    dsp_audio_engine_set_effects(fx.lowpass_hz, 0.0f, 24, fx.delay_seconds,
+        fx.delay_feedback, fx.delay_mix, fx.chorus_depth, 0, 0.0f);
+    dsp_audio_engine_note_on(0, hz, 1.0f, 0, 0.0001f, 0.0001f, 1.0f, 0.1f);
+    const int settle = 12000;
+    const int measure = 48000;
+    std::vector<float> left(static_cast<std::size_t>(measure));
+    std::vector<float> right(static_cast<std::size_t>(measure));
+    dsp_audio_engine_render(left.data(), right.data(), settle);
+    dsp_audio_engine_render(left.data(), right.data(), measure);
+    const float expected = VOICE_GAIN / std::sqrt(2.0f);
+    left_gain = dsp_audio_rms(left.data(), measure) / expected;
+    right_gain = dsp_audio_rms(right.data(), measure) / expected;
+}
+
+void expect_unity(const char* label, float hz, const Effects& fx) {
+    float left = 0.0f;
+    float right = 0.0f;
+    sine_gain(hz, fx, left, right);
+    if (!(std::fabs(db(left)) <= 0.5f && std::fabs(db(right)) <= 0.5f)) {
+        std::fprintf(stderr, "FAIL %s @ %g Hz: L %+.2f dB, R %+.2f dB (want ±0.5 dB)\n",
+            label, static_cast<double>(hz), static_cast<double>(db(left)),
+            static_cast<double>(db(right)));
+        ++failures;
+    }
+}
+
+// With delay and chorus off the bus must be a wire: no x[n] + x[n-1] comb
+// (+6 dB low, rolled off high) and no 20 kHz one-pole when the filter is "off".
+void test_dry_unity_response() {
+    const Effects dry;
+    for (const float hz : {100.0f, 1000.0f, 6000.0f, 12000.0f, 18000.0f}) {
+        expect_unity("dry unity", hz, dry);
+    }
+    // A delay_mix left over from an earlier bus must not open the tap.
+    Effects stale_mix;
+    stale_mix.delay_mix = 1.0f;
+    stale_mix.delay_feedback = 0.5f;
+    expect_unity("dry unity, stale delay_mix", 100.0f, stale_mix);
+    expect_unity("dry unity, stale delay_mix", 12000.0f, stale_mix);
+}
+
+// delay_mix = 0 mutes the tap even with delay and chorus set.
+void test_zero_delay_mix_is_dry() {
+    Effects muted;
+    muted.delay_seconds = 0.25f;
+    muted.delay_feedback = 0.4f;
+    muted.chorus_depth = 0.5f;
+    muted.delay_mix = 0.0f;
+    expect_unity("delay_mix 0", 100.0f, muted);
+    expect_unity("delay_mix 0", 12000.0f, muted);
+}
+
+// 100 ms delay = 4800 frames. 1 kHz is 100 whole periods, so the echo adds in
+// phase (1 + mix); 1005 Hz is 100.5 periods, so it cancels (1 - mix).
+void test_delay_mix_sets_tap_level() {
+    Effects echo;
+    echo.delay_seconds = 0.1f;
+    echo.delay_mix = 0.5f;
+    float left = 0.0f;
+    float right = 0.0f;
+    sine_gain(1000.0f, echo, left, right);
+    expect_near("delay in phase L", left, 1.5f, 0.02f);
+    expect_near("delay in phase R", right, 1.5f, 0.02f);
+    sine_gain(1005.0f, echo, left, right);
+    expect_near("delay anti-phase L", left, 0.5f, 0.02f);
+    expect_near("delay anti-phase R", right, 0.5f, 0.02f);
+}
+
+// The same through the wire record: delay_mix travels as byte 62 × 1/255.
+void test_set_effects_command() {
+    dsp_audio_engine_init(SAMPLE_RATE);
+    Command effects;
+    effects.type = 4;
+    effects.delay_seconds = 0.1f;
+    effects.delay_mix = 255;
+    dsp_audio_engine_enqueue(&effects);
+    Command on = note_on(0, 0.0);
+    on.frequency = 1000.0f;
+    on.waveform = 0;
+    on.sustain = 1.0f;
+    dsp_audio_engine_enqueue(&on);
+    std::vector<float> left;
+    std::vector<float> right;
+    double frame = 0.0;
+    process_quanta(left, right, frame, 12032);
+    process_quanta(left, right, frame, 48000);
+    const float gain = dsp_audio_rms(left.data(), 48000) / (VOICE_GAIN / std::sqrt(2.0f));
+    expect_near("SetEffects delay_mix 255 doubles in phase", gain, 2.0f, 0.03f);
+}
+
 void test_note_id_guard() {
     dsp_audio_engine_init(48000.0f);
     Command on = note_on(3, 256.0, 7);
@@ -222,7 +336,7 @@ void test_queue_backpressure() {
 }  // namespace
 
 int main() {
-    expect_true("protocol v2", dsp_audio_engine_protocol_version() == 2);
+    expect_true("protocol v3", dsp_audio_engine_protocol_version() == 3);
     expect_true("command record size",
         dsp_audio_engine_command_bytes() == static_cast<int>(sizeof(Command)));
     expect_true("init", dsp_audio_engine_init(48000.0f) == 1);
@@ -255,6 +369,10 @@ int main() {
     test_note_id_guard();
     test_stop_all_drops_queue();
     test_queue_backpressure();
+    test_dry_unity_response();
+    test_zero_delay_mix_is_dry();
+    test_delay_mix_sets_tap_level();
+    test_set_effects_command();
 
     if (failures) {
         std::fprintf(stderr, "%d assertion(s) failed\n", failures);

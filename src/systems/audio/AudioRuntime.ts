@@ -65,10 +65,28 @@ export interface EffectsOptions {
   bitDepth?: number
   delaySeconds?: number
   delayFeedback?: number
+  /**
+   * Level of the delay / chorus tap against the dry signal, 0..1. The tap is
+   * silent while `delaySeconds` and `chorusDepth` are both 0.
+   */
+  delayMix?: number
   chorusDepth?: number
   room?: AcousticSpace
   roomMix?: number
 }
+
+/**
+ * Default delay / chorus tap level. With the voice gain doubled in protocol v3
+ * (below), 0.5 keeps echoes at the absolute level they had when the tap was
+ * summed at full level.
+ */
+export const DEFAULT_DELAY_MIX = 0.5
+
+/**
+ * Per-voice output scale; matches VOICE_GAIN in cpp/harborglow_audio_engine.cpp
+ * so the native fallback is as loud as the engine.
+ */
+const VOICE_GAIN = 0.32
 
 const DEFAULT_ENVELOPE: VoiceEnvelope = {
   attack: 0.01,
@@ -181,6 +199,7 @@ export class AudioRuntime {
     bitDepth: 24,
     delaySeconds: 0,
     delayFeedback: 0,
+    delayMix: DEFAULT_DELAY_MIX,
     chorusDepth: 0,
     room: 'dry',
     roomMix: 0,
@@ -620,9 +639,9 @@ export class AudioRuntime {
     const start = startFrame / this.contextValue.sampleRate
     const velocity = options.velocity ?? 0.8
     gain.gain.setValueAtTime(0, start)
-    gain.gain.linearRampToValueAtTime(velocity * 0.16, start + envelope.attack)
+    gain.gain.linearRampToValueAtTime(velocity * VOICE_GAIN, start + envelope.attack)
     gain.gain.linearRampToValueAtTime(
-      velocity * envelope.sustain * 0.16,
+      velocity * envelope.sustain * VOICE_GAIN,
       start + envelope.attack + envelope.decay,
     )
     oscillator.connect(gain)
