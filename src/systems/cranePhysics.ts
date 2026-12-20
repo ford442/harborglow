@@ -1,5 +1,6 @@
 import { useGameStore } from '../store/useGameStore'
 import { depthFromY, getCraneKinematics, trolleyFromX } from './crane/craneKinematics'
+import { getAttachPointWorldPosition } from './attachmentSystemHullPose'
 
 export interface CraneAxes {
   leftX: number
@@ -76,6 +77,8 @@ export function craneAxesEqual(a: CraneAxes, b: CraneAxes): boolean {
   )
 }
 
+const scratchPoint: [number, number, number] = [0, 0, 0]
+
 /** True when the spreader is inside the snap radius (or 4 m). Reads live kinematics. */
 export function spreaderNearAttachment(): boolean {
   const { spreaderPos } = getCraneKinematics()
@@ -84,9 +87,11 @@ export function spreaderNearAttachment(): boolean {
   let minDistance = Infinity
   for (const ship of ships) {
     for (const point of ship.attachmentPoints || []) {
-      const dx = ship.position[0] + point.position[0] - spreaderPos.x
-      const dy = ship.position[1] + point.position[1] - spreaderPos.y
-      const dz = ship.position[2] + point.position[2] - spreaderPos.z
+      // Live pose (heave / roll / departure), not the berth: see attachmentSystemHullPose.
+      const world = getAttachPointWorldPosition(ship, point, scratchPoint)
+      const dx = world[0] - spreaderPos.x
+      const dy = world[1] - spreaderPos.y
+      const dz = world[2] - spreaderPos.z
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz)
       if (dist < minDistance) minDistance = dist
       if (minDistance <= limit) return true
