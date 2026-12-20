@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useGameStore } from '../store/useGameStore'
+import { wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // SPECTATOR TITLE CARD
@@ -19,7 +20,7 @@ export default function SpectatorTitleCard() {
       return
     }
 
-    const now = Date.now()
+    const now = wallClockMs()
     const elapsed = now - spectatorState.startTime
 
     // Always restart the card when spectator mode triggers

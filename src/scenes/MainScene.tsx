@@ -39,6 +39,7 @@ import GlobalIllumination from './GlobalIllumination'
 import AudioReactiveLightShow from './AudioReactiveLightShow'
 import { HolographicElements } from './HolographicUI'
 import EnhancedWeather from './EnhancedWeather'
+import { fxRandom } from '../utils/fx'
 const PostProcessing = lazy(() => import('./PostProcessing'))
 const GpuParticleLayer = lazy(() => import('./particles/GpuParticleLayer'))
 import LightFlareSystem from './LightFlareSystem'
@@ -588,9 +589,9 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
             {/* Tugboat target ships */}
             {operationMode === 'tugboat' && activeMission?.type !== 'ice-escort' && tugboatObjectives.map((obj, i) => {
                 const fallbackStart: [number, number, number] = [
-                    obj.berthCenter[0] + (Math.random() - 0.5) * 20,
+                    obj.berthCenter[0] + (fxRandom() - 0.5) * 20,
                     0,
-                    obj.berthCenter[2] + 25 + Math.random() * 15,
+                    obj.berthCenter[2] + 25 + fxRandom() * 15,
                 ]
                 const missionStart = activeMission?.type === 'salvage' && activeMission.distressPosition
                     ? activeMission.distressPosition
@@ -604,7 +605,7 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
                             id={obj.id}
                             shipType={obj.shipType}
                             startPosition={missionStart}
-                            startRotation={Math.PI + (Math.random() - 0.5) * 0.5}
+                            startRotation={Math.PI + (fxRandom() - 0.5) * 0.5}
                             berthCenter={obj.berthCenter}
                             berthRadius={obj.berthRadius}
                             timeLimit={activeMission!.timeLimit}
@@ -633,7 +634,7 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
                         id={obj.id}
                         shipType={obj.shipType}
                         startPosition={fallbackStart}
-                        startRotation={Math.PI + (Math.random() - 0.5) * 0.5}
+                        startRotation={Math.PI + (fxRandom() - 0.5) * 0.5}
                         berthCenter={obj.berthCenter}
                         berthRadius={obj.berthRadius}
                         onDocked={(id) => {

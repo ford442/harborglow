@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Ship } from '../../store/useGameStore'
 import ShipComponent from '../Ship'
 import type { AtSeaShip, ShipSchedulingConfig, DepartingShipsConfig } from './types'
+import { wallClockMs } from '../../utils/fx'
 
 export function ShipWrapper({
     ship,
@@ -51,7 +52,7 @@ export function useShipScheduling(config: ShipSchedulingConfig) {
         })
 
         const interval = setInterval(() => {
-            const now = Date.now()
+            const now = wallClockMs()
 
             // Check for departing ships
             ships.forEach(ship => {
@@ -99,7 +100,7 @@ export function animateDepartingShips(config: DepartingShipsConfig) {
 
             atSeaShipsRef.current.set(shipId, {
                 shipId,
-                returnTime: Date.now() + 10000,
+                returnTime: wallClockMs() + 10000,
                 originalPosition: [originalPos.x, originalPos.y, originalPos.z]
             })
 

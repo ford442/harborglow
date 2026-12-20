@@ -7,6 +7,7 @@ import { trainingSystem, TrainingModuleId } from '../../systems/trainingSystem'
 import { dynamicEventSystem } from '../../systems/dynamicEventSystem'
 import { reputationSystem } from '../../systems/reputationSystem'
 import { recordHostInput } from '../../systems/sim'
+import { wallClockMs } from '../../utils/fx'
 
 /**
  * Leva debug controls for storms/tugboat missions, the training module
@@ -82,7 +83,7 @@ export function useMissionLevaControls() {
                     if (objectives.length > 0 && !store.activeMission) {
                         const target = objectives[0]
                         store.setActiveMission({
-                            id: `rescue-${Date.now()}`,
+                            id: `rescue-${wallClockMs()}`,
                             type: 'storm_rescue',
                             targetShipType: target.shipType,
                             targetShipId: target.id,

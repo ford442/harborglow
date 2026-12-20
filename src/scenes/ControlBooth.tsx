@@ -15,6 +15,7 @@ import {
   createControlBoothMaterials,
   Monitor,
   MonitorHUD} from './controlBooth'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // CONTROL BOOTH - Main orchestrator component
@@ -130,8 +131,8 @@ export default function ControlBooth({
       if (beatPhase < 0.15) craneShakeRef.current.intensity = 0.2
       else craneShakeRef.current.intensity *= 0.9
       
-      craneShakeRef.current.x = (Math.random() - 0.5) * craneShakeRef.current.intensity
-      craneShakeRef.current.y = (Math.random() - 0.5) * craneShakeRef.current.intensity
+      craneShakeRef.current.x = (fxRandom() - 0.5) * craneShakeRef.current.intensity
+      craneShakeRef.current.y = (fxRandom() - 0.5) * craneShakeRef.current.intensity
       
       craneCamRef.current.position.set(
         craneBaseX + craneShakeRef.current.x,
@@ -155,8 +156,8 @@ export default function ControlBooth({
       if (beatPhase < 0.15) hookShakeRef.current.intensity = 0.15
       else hookShakeRef.current.intensity *= 0.9
       
-      hookShakeRef.current.x = (Math.random() - 0.5) * hookShakeRef.current.intensity
-      hookShakeRef.current.y = (Math.random() - 0.5) * hookShakeRef.current.intensity
+      hookShakeRef.current.x = (fxRandom() - 0.5) * hookShakeRef.current.intensity
+      hookShakeRef.current.y = (fxRandom() - 0.5) * hookShakeRef.current.intensity
       
       hookCamRef.current.position.set(
         hookPos.x + hookShakeRef.current.x,

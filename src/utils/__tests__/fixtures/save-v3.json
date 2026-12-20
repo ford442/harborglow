@@ -1,0 +1,38 @@
+{
+  "ships": [
+    {
+      "id": "ship-1",
+      "type": "cruise",
+      "modelName": "Aurora Serenade",
+      "position": [0, 0, -20],
+      "length": 60,
+      "isDocked": true
+    }
+  ],
+  "craneUpgrades": [
+    { "shipId": "ship-1", "partName": "funnel", "installed": true, "installedAt": 1700000000000 }
+  ],
+  "musicEnabled": true,
+  "bpm": 128,
+  "lyricsSize": 28,
+  "lightIntensity": 1.5,
+  "timeOfDay": 21.5,
+  "cameraMode": "orbit",
+  "weather": "rain",
+  "weatherIntensity": 0.4,
+  "qualityPreset": "high",
+  "boothTier": 2,
+  "operationMode": "crane",
+  "tugboatState": {
+    "position": [20, 0.5, 10],
+    "velocity": [0, 0, 0],
+    "throttle": 0,
+    "steering": 0,
+    "heading": -1.5707963267948966
+  },
+  "tugboatDockedCount": 3,
+  "money": 300,
+  "economyData": "{\"state\":{\"harborCredits\":450},\"upgradeLevels\":[]}",
+  "season": "fall",
+  "_meta": { "version": "3.0", "savedAt": "2026-01-01T00:00:00.000Z", "type": "game" }
+}

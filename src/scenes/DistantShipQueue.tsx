@@ -10,6 +10,7 @@ import { useFrame } from '@react-three/fiber'
 import { ShipType } from '../store/useGameStore'
 import { SHIPS } from '../ships/registry'
 import { harborEventSystem } from '../systems/eventSystem/HarborEventSystem'
+import { fxRng } from '../utils/fx'
 
 // =============================================================================
 // TYPES
@@ -272,36 +273,39 @@ export default function DistantShipQueue({ isNight }: DistantShipQueueProps) {
     const queue = harborEventSystem.getDistantShipQueue()
     const operations = harborEventSystem.getOperations()
     
-    // Generate additional atmospheric ships
+    // Generate additional atmospheric ships. Cosmetic, but seeded so the
+    // layout does not jump on every render (the queue array is new each time).
     const distantShips = useMemo(() => {
         const ships: { type: ShipType; position: [number, number, number]; scale: number }[] = []
         
         // Ships from the event system queue
         queue.forEach((queuedShip, i) => {
+            const rand = fxRng(`queue:${queuedShip.type}:${Math.round(queuedShip.eta)}`)
             ships.push({
                 type: queuedShip.type,
                 position: [
-                    120 + i * 25 + (Math.random() - 0.5) * 10,
+                    120 + i * 25 + (rand() - 0.5) * 10,
                     0,
-                    -80 + (Math.random() - 0.5) * 40
+                    -80 + (rand() - 0.5) * 40
                 ],
-                scale: 0.3 + Math.random() * 0.1
+                scale: 0.3 + rand() * 0.1
             })
         })
         
         // Additional atmospheric ships
-        const extraCount = 3 + Math.floor(Math.random() * 4)
+        const rand = fxRng('distant-ship-queue:extras')
+        const extraCount = 3 + Math.floor(rand() * 4)
         const types: ShipType[] = ['container', 'tanker', 'bulk', 'cruise', 'lng', 'icebreaker']
         
         for (let i = 0; i < extraCount; i++) {
             ships.push({
-                type: types[Math.floor(Math.random() * types.length)],
+                type: types[Math.floor(rand() * types.length)],
                 position: [
-                    150 + i * 30 + Math.random() * 20,
+                    150 + i * 30 + rand() * 20,
                     0,
-                    -120 + (Math.random() - 0.5) * 60
+                    -120 + (rand() - 0.5) * 60
                 ],
-                scale: 0.25 + Math.random() * 0.1
+                scale: 0.25 + rand() * 0.1
             })
         }
         

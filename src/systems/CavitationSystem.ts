@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // CAVITATION SYSTEM — HarborGlow Tugboat Mode
 // Realistic propeller cavitation detection, thrust penalty, amber alarm state,
@@ -8,6 +7,7 @@
 
 import { Instrument, isAudioRunning, unlockAudio } from './audio/voices'
 import { useGameStore } from '../store/useGameStore'
+import { fxRandom } from '../utils/fx'
 
 // -------------------------------------------------------------------------
 // TUNING CONSTANTS (exposed for Leva / future external control)
@@ -224,17 +224,17 @@ class CavitationSystem {
     const resonance = Math.max(2100, 4800 + rpmNorm * 2100 - intensity * 1400)
 
     // Random micro-variation so it never feels robotic
-    const detune = (Math.random() - 0.5) * 0.7
-    const volJitter = (Math.random() - 0.5) * 2.5
+    const detune = (fxRandom() - 0.5) * 0.7
+    const volJitter = (fxRandom() - 0.5) * 2.5
 
     this.chatterSynth.volumeDb = CAVITATION_CONFIG.masterVolume + intensity * 5.5 + volJitter
 
     // Very short, hard strike — the "clack"
-    const dur = 0.018 + intensity * 0.011 + Math.random() * 0.008
+    const dur = 0.018 + intensity * 0.011 + fxRandom() * 0.008
     this.chatterSynth.play(resonance / 7, dur, { delay: Math.max(0, detune * 0.0015) })
 
     // Occasional nasty low "growl" layer on high-intensity cavitation (one side only)
-    if (intensity > 0.72 && Math.random() < 0.18) {
+    if (intensity > 0.72 && fxRandom() < 0.18) {
       this.spawnGrowlBurst(intensity)
     }
   }
@@ -244,7 +244,7 @@ class CavitationSystem {
     if (!this.growlSynth) return
     this.growlSynth.envelope = { attack: 0.001, decay: 0.07 + intensity * 0.04, sustain: 0, release: 0.04 }
     this.growlSynth.volumeDb = CAVITATION_CONFIG.masterVolume + 6 + intensity * 4
-    this.growlSynth.play(420 + intensity * 180, 0.06 + Math.random() * 0.03)
+    this.growlSynth.play(420 + intensity * 180, 0.06 + fxRandom() * 0.03)
   }
 
   // -------------------------------------------------------------------------

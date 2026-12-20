@@ -30,6 +30,7 @@ import MagicalInstallFlash from './MagicalInstallFlash'
 import InstallationFeedback from './InstallationFeedback'
 import { triggerEmitter } from '../scenes/particles/fxBus'
 import { emitterAnchorKey } from '../scenes/particles/emitterAnchors'
+import { wallClockMs } from '../utils/fx'
 
 interface AttachmentSystemManagerProps {
   children?: React.ReactNode
@@ -440,7 +441,7 @@ export default function AttachmentSystemManager({ children }: AttachmentSystemMa
     const startedAt = gameState.installAttemptStartedAt
     const earnings = economySystem.recordInstallation({
       rigType: event.rigType,
-      timeSeconds: startedAt !== null ? (Date.now() - startedAt) / 1000 : 25,
+      timeSeconds: startedAt !== null ? (wallClockMs() - startedAt) / 1000 : 25,
       targetTimeSeconds: 30,
       swayPercent: swaySystem.getState().magnitude,
       syncAccuracy: 0.7,

@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import { stormSystem } from '../systems/StormSystem'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // PROPS
@@ -34,9 +35,9 @@ function CameraLensRain({ intensity = 0.5 }: { intensity?: number }) {
 
     const dropCount = Math.floor(80)
     for (let i = 0; i < dropCount; i++) {
-      const x = Math.random() * 512
-      const y = Math.random() * 512
-      const size = 4 + Math.random() * 16
+      const x = fxRandom() * 512
+      const y = fxRandom() * 512
+      const size = 4 + fxRandom() * 16
 
       const gradient = ctx.createRadialGradient(x, y, 0, x, y, size)
       gradient.addColorStop(0, 'rgba(200, 220, 255, 0.9)')
@@ -96,7 +97,7 @@ function LightningFlash({ active, intensity = 1 }: { active: boolean; intensity?
     if (!lightRef.current || !ambientRef.current) return
 
     if (active) {
-      flashRef.current = intensity * (0.6 + Math.random() * 0.4)
+      flashRef.current = intensity * (0.6 + fxRandom() * 0.4)
       lightRef.current.intensity = flashRef.current * 8
       ambientRef.current.intensity = flashRef.current * 0.8
     } else {
@@ -146,13 +147,13 @@ function WindSweptRain({
     const vel = new Float32Array(MAX_RAIN_PARTICLES * 3)
 
     for (let i = 0; i < MAX_RAIN_PARTICLES; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 200
-      pos[i * 3 + 1] = Math.random() * 120
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 200
+      pos[i * 3] = (fxRandom() - 0.5) * 200
+      pos[i * 3 + 1] = fxRandom() * 120
+      pos[i * 3 + 2] = (fxRandom() - 0.5) * 200
 
-      const windStrength = 0.5 + Math.random() * 0.5
+      const windStrength = 0.5 + fxRandom() * 0.5
       vel[i * 3] = Math.cos(windAngle) * windStrength
-      vel[i * 3 + 1] = -3 - Math.random() * 4
+      vel[i * 3 + 1] = -3 - fxRandom() * 4
       vel[i * 3 + 2] = Math.sin(windAngle) * windStrength
     }
 
@@ -171,9 +172,9 @@ function WindSweptRain({
       posArray[i * 3 + 2] += velocities[i * 3 + 2] * delta * 10 * speedMult
 
       if (posArray[i * 3 + 1] < -5) {
-        posArray[i * 3] = (Math.random() - 0.5) * 200
-        posArray[i * 3 + 1] = 80 + Math.random() * 40
-        posArray[i * 3 + 2] = (Math.random() - 0.5) * 200
+        posArray[i * 3] = (fxRandom() - 0.5) * 200
+        posArray[i * 3 + 1] = 80 + fxRandom() * 40
+        posArray[i * 3 + 2] = (fxRandom() - 0.5) * 200
       }
     }
 

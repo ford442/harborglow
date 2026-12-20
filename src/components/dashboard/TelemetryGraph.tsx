@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useAudioData } from '../../systems/audioVisualSync'
+import { fxNowMs } from '../../utils/fx'
 
 interface TelemetryGraphProps {
   label: string
@@ -107,7 +108,7 @@ export function AudioSpectrumTelemetry() {
   })
 
   useEffect(() => {
-    const now = performance.now()
+    const now = fxNowMs()
     if (now - lastPushRef.current < HISTORY_THROTTLE_MS) return
     lastPushRef.current = now
 

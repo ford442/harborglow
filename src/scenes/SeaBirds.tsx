@@ -11,6 +11,7 @@ import { useGameStore } from '../store/useGameStore'
 import { getCraneKinematics } from '../systems/crane/craneKinematics'
 import { lightingSystem } from '../systems/lightingSystem'
 import { playBirdCall } from '../systems/ambientSoundSystem'
+import { fxRandom } from '../utils/fx'
 
 type BirdSpecies = 'gull' | 'pelican' | 'cormorant' | 'tern'
 type BirdBehavior = 'flying' | 'soaring' | 'diving'
@@ -80,20 +81,20 @@ function buildBirdPool(type: 'day' | 'night'): BirdInstance[] {
     const entries: BirdInstance[] = []
     const add = (species: BirdSpecies, behavior: BirdBehavior, count: number, range = 1) => {
         for (let i = 0; i < count; i++) {
-            const baseX = (Math.random() - 0.5) * 120 * range
-            const baseZ = (Math.random() - 0.5) * 90 * range
-            const baseY = behavior === 'soaring' ? 34 + Math.random() * 16 : 12 + Math.random() * 20
+            const baseX = (fxRandom() - 0.5) * 120 * range
+            const baseZ = (fxRandom() - 0.5) * 90 * range
+            const baseY = behavior === 'soaring' ? 34 + fxRandom() * 16 : 12 + fxRandom() * 20
             entries.push({
                 id: `${species}-${behavior}-${i}-${type}`,
                 species,
                 behavior,
                 center: [baseX, baseY, baseZ],
-                radius: behavior === 'soaring' ? 36 + Math.random() * 18 : 14 + Math.random() * 14,
-                speed: behavior === 'soaring' ? 0.12 + Math.random() * 0.05 : 0.24 + Math.random() * 0.16,
-                heightAmp: behavior === 'diving' ? 2 : 2 + Math.random() * 4,
-                flapSpeed: species === 'tern' ? 14 : species === 'pelican' ? 5 : 8 + Math.random() * 4,
+                radius: behavior === 'soaring' ? 36 + fxRandom() * 18 : 14 + fxRandom() * 14,
+                speed: behavior === 'soaring' ? 0.12 + fxRandom() * 0.05 : 0.24 + fxRandom() * 0.16,
+                heightAmp: behavior === 'diving' ? 2 : 2 + fxRandom() * 4,
+                flapSpeed: species === 'tern' ? 14 : species === 'pelican' ? 5 : 8 + fxRandom() * 4,
                 flapAmp: species === 'pelican' ? 0.25 : species === 'cormorant' ? 0.45 : 0.58,
-                phase: Math.random() * 100,
+                phase: fxRandom() * 100,
             })
         }
     }
@@ -153,7 +154,7 @@ function Bird({
 
         // One-shot scatter when a show first starts, then let the existing gather logic pull them back
         if (attractTarget && !hadTargetRef.current) {
-            scatterUntilRef.current = state.clock.elapsedTime + 0.7 + Math.random() * 0.3
+            scatterUntilRef.current = state.clock.elapsedTime + 0.7 + fxRandom() * 0.3
         }
         hadTargetRef.current = !!attractTarget
         const scatterRemaining = Math.max(0, scatterUntilRef.current - state.clock.elapsedTime)
@@ -385,7 +386,7 @@ export default function SeaBirds({ isNight }: SeaBirdsProps) {
         const showActive = lightingSystem.isShowActive() || !!showShip
         const interval = (isNight ? 11 : 8) / Math.max(0.3, nightActivity)
         if (t < nextBirdCallAt.current) return
-        nextBirdCallAt.current = t + interval + Math.random() * 5
+        nextBirdCallAt.current = t + interval + fxRandom() * 5
 
         const source = heroTarget ?? getJibPerchTarget()
         const type = isNight && !showActive ? 'distant' : 'seagull'

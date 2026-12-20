@@ -3,6 +3,7 @@ import { useGameStore } from '../store/useGameStore'
 import { musicSystem } from '../systems/musicSystem'
 import { sequencerSystem } from '../systems/sequencerSystem'
 import { SHIP_COLORS } from './DesignSystem'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // PHASE 6.2: ENHANCED LYRICS DISPLAY
@@ -108,7 +109,7 @@ export default function LyricsDisplay() {
     }
 
     let animationFrame: number
-    let startTime = Date.now()
+    let startTime = wallClockMs()
     
     const updateLyrics = () => {
       const lyric = musicSystem.getCurrentLyric(currentShip.type)
@@ -117,14 +118,14 @@ export default function LyricsDisplay() {
         const parsed = parseLyrics(lyric, bpm)
         setCurrentLine(lyric)
         setCurrentWords(parsed.words)
-        startTime = Date.now()
+        startTime = wallClockMs()
         
         // Trigger particle burst on new line
         if (isMusicPlaying) {
           const newParticles = Array.from({ length: 8 }, (_, i) => ({
-            id: Date.now() + i,
-            x: 20 + Math.random() * 60,
-            y: 40 + Math.random() * 20
+            id: wallClockMs() + i,
+            x: 20 + fxRandom() * 60,
+            y: 40 + fxRandom() * 20
           }))
           setParticles(newParticles)
           // Schedule cleanup via sequencer (~2 beats at 105-128 BPM ≈ 1-1.1s)
@@ -133,7 +134,7 @@ export default function LyricsDisplay() {
       }
       
       // Calculate active word
-      const elapsed = (Date.now() - startTime) / 1000
+      const elapsed = (wallClockMs() - startTime) / 1000
       const wordIndex = currentWords.findIndex(
         w => elapsed >= w.startTime && elapsed < w.endTime
       )

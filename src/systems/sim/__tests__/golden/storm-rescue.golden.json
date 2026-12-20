@@ -1,0 +1,46 @@
+{
+  "name": "storm-rescue",
+  "ticks": 2400,
+  "replay": {
+    "version": 1,
+    "seed": 2002,
+    "dt": 0.016666666666666666,
+    "inputs": [
+      {
+        "tick": 5,
+        "action": "ship.spawn",
+        "payload": {
+          "type": "tanker"
+        }
+      },
+      {
+        "tick": 30,
+        "action": "storm.start",
+        "payload": {
+          "duration": 30
+        }
+      }
+    ]
+  },
+  "hash": {
+    "total": "47f9840b",
+    "bySystem": {
+      "clock": "e57376f7",
+      "store": "0089b1f1",
+      "ship-names": "22a0d53e",
+      "time": "3dc040db",
+      "moon": "47337037",
+      "traffic": "c4539701",
+      "weather": "cd82dc26",
+      "crane-player": "c6a10dd2",
+      "wildlife": "1ebba740",
+      "sea-events": "650a73c3",
+      "harbor-events": "1491af40",
+      "dynamic-events": "70d6f3cb",
+      "waves": "0af60bc3",
+      "ice": "250da39b",
+      "storm": "645be6a1",
+      "performance": "d37a4a92"
+    }
+  }
+}

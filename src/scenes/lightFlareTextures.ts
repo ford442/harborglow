@@ -3,6 +3,7 @@
 // =============================================================================
 
 import * as THREE from 'three'
+import { fxRandom } from '../utils/fx'
 
 export type FlareTextureSet = {
   core: THREE.Texture
@@ -95,10 +96,10 @@ function drawStar(ctx: CanvasRenderingContext2D, w: number, h: number) {
 function drawDirt(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.clearRect(0, 0, w, h)
   for (let i = 0; i < 24; i++) {
-    const x = Math.random() * w
-    const y = Math.random() * h
-    const r = 2 + Math.random() * 8
-    ctx.fillStyle = `rgba(40,30,20,${0.02 + Math.random() * 0.06})`
+    const x = fxRandom() * w
+    const y = fxRandom() * h
+    const r = 2 + fxRandom() * 8
+    ctx.fillStyle = `rgba(40,30,20,${0.02 + fxRandom() * 0.06})`
     ctx.beginPath()
     ctx.arc(x, y, r, 0, Math.PI * 2)
     ctx.fill()

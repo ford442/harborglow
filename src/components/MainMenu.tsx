@@ -6,7 +6,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { audioVisualSync } from '../systems/audioVisualSync'
 import { introMusicSystem } from '../systems/introMusicSystem'
-import { loadGameState } from '../utils/storage_manager'
+import { describeSaveProblem, loadGameState, readSave } from '../utils/storage_manager'
+import { fxNowMs, fxRandom } from '../utils/fx'
 export interface MainMenuProps {
     hasSave: boolean
     onNewGame: () => void
@@ -82,21 +83,21 @@ function HarborLightsBackground() {
 
     // Pre-generate lights
     const harborLights = Array.from({ length: 20 }, (_, i) => ({
-      x: Math.random(),
-      y: 0.55 + Math.random() * 0.4,
-      size: 1 + Math.random() * 3,
+      x: fxRandom(),
+      y: 0.55 + fxRandom() * 0.4,
+      size: 1 + fxRandom() * 3,
       color: i % 3 === 0 ? '#ffaa00' : i % 3 === 1 ? '#00d4aa' : '#ff6600',
-      glowSize: 10 + Math.random() * 30,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.5 + Math.random() * 1.5,
-      blink: Math.random() > 0.7,
+      glowSize: 10 + fxRandom() * 30,
+      phase: fxRandom() * Math.PI * 2,
+      speed: 0.5 + fxRandom() * 1.5,
+      blink: fxRandom() > 0.7,
     }))
 
     const ships = Array.from({ length: 3 }, (_, i) => ({
       x: canvas.width + i * 260,
-      y: 0.66 + Math.random() * 0.12,
-      speed: 0.08 + Math.random() * 0.07,
-      scale: 0.6 + Math.random() * 0.8,
+      y: 0.66 + fxRandom() * 0.12,
+      speed: 0.08 + fxRandom() * 0.07,
+      scale: 0.6 + fxRandom() * 0.8,
       hue: i % 2 === 0 ? 210 : 25,
     }))
 
@@ -104,11 +105,11 @@ function HarborLightsBackground() {
     let nextGullSpawnAt = 0
 
     const stars = Array.from({ length: 40 }, () => ({
-      x: Math.random(),
-      y: Math.random() * 0.5,
-      size: Math.random() * 1.2 + 0.3,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.3 + Math.random() * 1,
+      x: fxRandom(),
+      y: fxRandom() * 0.5,
+      size: fxRandom() * 1.2 + 0.3,
+      phase: fxRandom() * Math.PI * 2,
+      speed: 0.3 + fxRandom() * 1,
     }))
 
     // Crane silhouette points
@@ -230,9 +231,9 @@ function HarborLightsBackground() {
         ship.x += ship.speed * (16 + audio.energy * 8)
         if (ship.x > w + 220) {
           ship.x = -220
-          ship.y = 0.66 + Math.random() * 0.12
-          ship.scale = 0.6 + Math.random() * 0.8
-          ship.hue = Math.random() > 0.5 ? 210 : 25
+          ship.y = 0.66 + fxRandom() * 0.12
+          ship.scale = 0.6 + fxRandom() * 0.8
+          ship.hue = fxRandom() > 0.5 ? 210 : 25
         }
         drawShip(ship.x, waterY + ship.y * h * 0.18, ship.scale, ship.hue)
       })
@@ -289,13 +290,13 @@ function HarborLightsBackground() {
 
       // Seagulls
       if (t > nextGullSpawnAt) {
-        nextGullSpawnAt = t + 8 + Math.random() * 12
+        nextGullSpawnAt = t + 8 + fxRandom() * 12
         gulls.push({
           x: -40,
-          y: 40 + Math.random() * 120,
-          speed: 0.7 + Math.random() * 0.6,
-          phase: Math.random() * Math.PI * 2,
-          scale: 0.9 + Math.random() * 0.7,
+          y: 40 + fxRandom() * 120,
+          speed: 0.7 + fxRandom() * 0.6,
+          phase: fxRandom() * Math.PI * 2,
+          scale: 0.9 + fxRandom() * 0.7,
         })
       }
       for (let i = gulls.length - 1; i >= 0; i--) {
@@ -359,6 +360,8 @@ export default function MainMenu({ hasSave, onNewGame, onLoadGame, onTraining, o
     const showFileInputRef = useRef<HTMLInputElement>(null)
     const [activeModal, setActiveModal] = useState<ModalType>(null)
     const [saveInfo, setSaveInfo] = useState<{ reputation?: number; shipCount?: number } | null>(null)
+    // A save that failed to load is kept as a backup (storage_manager); say so.
+    const [saveProblem] = useState(() => describeSaveProblem(readSave()))
     const [hasNewVersion, setHasNewVersion] = useState(false)
     const [particles, setParticles] = useState<Array<{
         id: number
@@ -378,12 +381,12 @@ export default function MainMenu({ hasSave, onNewGame, onLoadGame, onTraining, o
     useEffect(() => {
         const newParticles = Array.from({ length: 30 }, (_, i) => ({
             id: i,
-            x: Math.random() * 100,
-            y: Math.random() * 100,
-            size: 2 + Math.random() * 4,
-            speed: 0.2 + Math.random() * 0.5,
-            opacity: 0.1 + Math.random() * 0.3,
-            delay: Math.random() * 5,
+            x: fxRandom() * 100,
+            y: fxRandom() * 100,
+            size: 2 + fxRandom() * 4,
+            speed: 0.2 + fxRandom() * 0.5,
+            opacity: 0.1 + fxRandom() * 0.3,
+            delay: fxRandom() * 5,
         }))
         setParticles(newParticles)
     }, [])
@@ -426,7 +429,7 @@ export default function MainMenu({ hasSave, onNewGame, onLoadGame, onTraining, o
 
         const loop = () => {
             if (!running) return
-            const data = audioVisualSync.analyze(performance.now() / 1000)
+            const data = audioVisualSync.analyze(fxNowMs() / 1000)
 
             beatStateRef.current = {
                 beat: data.beat,
@@ -548,6 +551,20 @@ export default function MainMenu({ hasSave, onNewGame, onLoadGame, onTraining, o
                 </div>
 
                 <nav style={navStyle}>
+                    {saveProblem && (
+                        <div role="alert" style={{
+                            width: '100%',
+                            padding: '10px 12px',
+                            border: '1px solid rgba(255, 170, 60, 0.6)',
+                            borderRadius: '6px',
+                            background: 'rgba(60, 30, 0, 0.6)',
+                            color: 'rgba(255, 210, 150, 0.95)',
+                            fontSize: '12px',
+                            lineHeight: 1.4,
+                        }}>
+                            ⚠️ {saveProblem}
+                        </div>
+                    )}
                     {hasSave && (
                         <div style={{ width: '100%' }}>
                             <MenuButton

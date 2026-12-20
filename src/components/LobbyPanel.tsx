@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useGameStore } from '../store/useGameStore'
+import { wallClockMs } from '../utils/fx'
 
 const panelStyle: React.CSSProperties = {
   position: 'absolute',
@@ -111,7 +112,7 @@ export default function LobbyPanel() {
   const handleSendChat = useCallback(async () => {
     const text = chatInput.trim()
     if (!text) return
-    const now = Date.now()
+    const now = wallClockMs()
     if (now - lastChatSent.current < 500) return
     lastChatSent.current = now
     const { multiplayerSystem } = await import('../systems/multiplayerSystem')

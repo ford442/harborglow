@@ -113,6 +113,11 @@ export class ShipSpawner {
         return count > 0 ? `${baseName} ${count + 1}` : baseName
     }
 
+    /** Per-type name counters, for the determinism hash. */
+    static snapshotCounters(): Record<string, number> {
+        return { ...this.nameCounters }
+    }
+
     static resetCounters() {
         this.nameCounters = zeroCounters()
     }

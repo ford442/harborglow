@@ -7,7 +7,7 @@
 //
 // Persistence is one `{ [shipType]: LightShowV2 }` object under its own localStorage
 // key, deliberately NOT in the game save: shows are authored content, not
-// progress, so a save-version bump (loadGameState returns null on mismatch,
+// progress, so a save that fails to load (it is then only kept as a backup,
 // #261) or New Game must never take them (docs/systems/LIGHT_SHOWS.md, "Save
 // rule"). Anything read back is untrusted and validated with
 // parseLightShow(); an invalid entry is dropped with one console.warn, never

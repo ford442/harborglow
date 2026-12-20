@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // TRAINING SYSTEM - HarborGlow Crane Operator Training Simulations
 // Professional training mode with progressive skill development
@@ -30,6 +29,7 @@ import {
   DEFAULT_TRAINING_PROGRESS,
 } from './trainingTypes'
 import { TRAINING_MODULES } from './trainingModules'
+import { wallClockMs } from '../utils/fx'
 
 export * from './trainingTypes'
 export * from './trainingModules'
@@ -148,7 +148,7 @@ export class TrainingSystem {
       rank,
       score,
       metrics: { ...this.currentMetrics },
-      completedAt: Date.now(),
+      completedAt: wallClockMs(),
       attempts: (this.progress.results.filter(r => r.moduleId === moduleId).length) + 1
     }
 
@@ -456,7 +456,7 @@ export class TrainingSystem {
             installationsCompleted: 5,
             installationsTarget: 5
           },
-          completedAt: Date.now(),
+          completedAt: wallClockMs(),
           attempts: 1
         })
       }

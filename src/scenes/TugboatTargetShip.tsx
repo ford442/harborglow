@@ -27,6 +27,8 @@ import {
   hullScratchXs, hullScratchZs, hullScratchYs,
   hullScratchHeights, hullScratchNormals,
 } from '../utils/scratch'
+import { fxRandom } from '../utils/fx'
+import { simNoise } from '../systems/sim/noise'
 
 // =============================================================================
 // CONSTANTS
@@ -273,7 +275,8 @@ export default function TugboatTargetShip({
     // --- Storm buoyancy chaos ---
     const stormInt = stormSystem.getIntensity()
     if (stormInt > 0) {
-      const chaosForce = (Math.random() - 0.5) * stormInt * 20 * delta
+      // Storm chaos from the sim tick: deterministic, and draws nothing from the sim RNG.
+      const chaosForce = simNoise(3) * stormInt * 20 * delta
       rb.applyImpulse({ x: 0, y: chaosForce, z: 0 }, true)
     }
 
@@ -525,8 +528,8 @@ export function TowLineVisual({
         shakeRef.current.active = false
       } else {
         const s = shakeRef.current.intensity * 0.25
-        camera.position.x += (Math.random() - 0.5) * s
-        camera.position.y += (Math.random() - 0.5) * s
+        camera.position.x += (fxRandom() - 0.5) * s
+        camera.position.y += (fxRandom() - 0.5) * s
       }
     }
 

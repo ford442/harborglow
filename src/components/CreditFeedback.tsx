@@ -5,6 +5,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import type { InstallationEarnings } from '../systems/economySystem'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 interface FloatingText {
   id: string
@@ -19,7 +20,7 @@ export default function CreditFeedback() {
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([])
 
   const showEarnings = useCallback((earnings: InstallationEarnings, x: number = window.innerWidth / 2, y: number = window.innerHeight / 3) => {
-    const id = `credit-${Date.now()}-${Math.random()}`
+    const id = `credit-${wallClockMs()}-${fxRandom()}`
     
     setFloatingTexts(prev => [...prev, {
       id,
@@ -27,7 +28,7 @@ export default function CreditFeedback() {
       breakdown: earnings,
       x,
       y,
-      startTime: Date.now()
+      startTime: wallClockMs()
     }])
 
     // Remove after animation
@@ -70,7 +71,7 @@ function FloatingCreditText({ text }: { text: FloatingText }) {
     const startTime = text.startTime
     
     const animate = () => {
-      const elapsed = Date.now() - startTime
+      const elapsed = wallClockMs() - startTime
       const progress = elapsed / 2000 // 2 second animation
       
       if (progress >= 1) return

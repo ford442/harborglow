@@ -4,6 +4,7 @@ import { Environment } from '@react-three/drei';
 import { useShipModel } from '../hooks/useShipModel';
 import { ShipModelBoundary } from '../ships/ShipModelBoundary';
 import { markShipModelUnavailable } from '../ships/shipModelCache';
+import { fxRandom } from '../utils/fx';
 
 const LazyGlbShipModel = lazy(() => import('../ships/GlbShipModel'));
 import { useFrame } from '@react-three/fiber';
@@ -119,9 +120,9 @@ const CruiseLinerDetails = ({ shipLength, shipWidth }: { shipLength: number; shi
   const [lightsOn, setLightsOn] = useState(0);
   const smokeRef = useRef<THREE.Points>(null);
   const smokePositions = useMemo(() => new Float32Array(Array.from({ length: 90 }, (_, i) => {
-    if (i % 3 === 0) return (Math.random() - 0.5) * 2;
-    if (i % 3 === 1) return Math.random() * 7;
-    return (Math.random() - 0.5) * 2;
+    if (i % 3 === 0) return (fxRandom() - 0.5) * 2;
+    if (i % 3 === 1) return fxRandom() * 7;
+    return (fxRandom() - 0.5) * 2;
   })), []);
 
   useEffect(() => {
@@ -167,7 +168,7 @@ const CruiseLinerDetails = ({ shipLength, shipWidth }: { shipLength: number; shi
             {i < lightsOn + 2 && Array.from({ length: Math.floor(length / 3) }, (_, j) => (
               <mesh key={`window-${i}-${j}`} position={[-length/2 + j * 3 + 1.5, y + 0.5, width/2 + 0.05]}>
                 <boxGeometry args={[0.8, 0.6, 0.05]} />
-                <meshStandardMaterial color='#ffee88' emissive='#ffaa44' emissiveIntensity={0.8 + Math.random() * 0.4} />
+                <meshStandardMaterial color='#ffee88' emissive='#ffaa44' emissiveIntensity={0.8 + fxRandom() * 0.4} />
               </mesh>
             ))}
           </group>
@@ -231,10 +232,10 @@ const ContainerVesselDetails = ({ shipLength, shipWidth }: { shipLength: number;
     <group>
       {Array.from({ length: 12 }, (_, row) =>
         Array.from({ length: 6 }, (_, stack) => {
-          const stackHeight = 3 + Math.floor(Math.random() * 5);
+          const stackHeight = 3 + Math.floor(fxRandom() * 5);
           return Array.from({ length: stackHeight }, (_, level) => {
-            const color = containerColors[Math.floor(Math.random() * containerColors.length)];
-            const weathering = Math.random() > 0.7 ? '#666666' : color;
+            const color = containerColors[Math.floor(fxRandom() * containerColors.length)];
+            const weathering = fxRandom() > 0.7 ? '#666666' : color;
             
             return (
               <mesh 
@@ -296,9 +297,9 @@ const ContainerVesselDetails = ({ shipLength, shipWidth }: { shipLength: number;
       </mesh>
       
       {Array.from({ length: 15 }, (_, i) => (
-        <mesh key={`rust-${i}`} position={[(Math.random() - 0.5) * shipLength * 0.8, 2 + Math.random() * 4, (Math.random() > 0.5 ? 1 : -1) * (shipWidth/2 + 0.1)]}>
-          <planeGeometry args={[2 + Math.random() * 3, 1 + Math.random() * 2]} />
-          <meshStandardMaterial color='#8b4513' transparent opacity={0.4 + Math.random() * 0.3} roughness={0.9} />
+        <mesh key={`rust-${i}`} position={[(fxRandom() - 0.5) * shipLength * 0.8, 2 + fxRandom() * 4, (fxRandom() > 0.5 ? 1 : -1) * (shipWidth/2 + 0.1)]}>
+          <planeGeometry args={[2 + fxRandom() * 3, 1 + fxRandom() * 2]} />
+          <meshStandardMaterial color='#8b4513' transparent opacity={0.4 + fxRandom() * 0.3} roughness={0.9} />
         </mesh>
       ))}
     </group>

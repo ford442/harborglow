@@ -10,6 +10,7 @@ import { useGameStore } from '../store/useGameStore'
 import { getCraneKinematics } from '../systems/crane/craneKinematics'
 import { triggerInstallation } from '../systems/attachmentSystem'
 import { startQueueTravelHum, stopQueueTravelHum } from '../systems/soundEffects'
+import { wallClockMs } from '../utils/fx'
 
 // -------------------------------------------------------------------------
 // SMOOTHSTEP
@@ -254,7 +255,7 @@ export default function CraneAutoPilot() {
 
         if (store.isQueuePaused) {
             const pausedShip = store.ships.find((s) => s.id === queuePausedShipId)
-            const expired = queuePausedAt ? Date.now() - queuePausedAt > 60_000 : false
+            const expired = queuePausedAt ? wallClockMs() - queuePausedAt > 60_000 : false
             if (expired) {
                 store.abortInstallQueue()
                 stopQueueTravelHum()

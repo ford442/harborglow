@@ -1,6 +1,6 @@
-/* eslint-disable no-restricted-syntax -- the 'audio' clock reads wall/audio time; see docs/systems/DETERMINISM.md */
 import { getSim } from '../sim/SimContext'
 import { audioRuntime } from './AudioRuntime'
+import { fxNowMs } from '../../utils/fx'
 
 // =============================================================================
 // BEAT TRANSPORT
@@ -45,7 +45,7 @@ export const BEATS_PER_BAR = 4
 
 const CLOCKS: TransportClocks = {
   sim: () => getSim().simTime,
-  audio: () => audioRuntime.context?.currentTime ?? performance.now() / 1000,
+  audio: () => audioRuntime.context?.currentTime ?? fxNowMs() / 1000,
   simContinuous: () => {
     const sim = getSim()
     return sim.simTime + sim.alpha * sim.dt

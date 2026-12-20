@@ -166,3 +166,65 @@ describe('SystemRegistry', () => {
         })
     })
 })
+
+describe('SystemRegistry contract (reset / snapshot / dispose)', () => {
+    it('refuses a sim entry without reset() and snapshot()', () => {
+        const registry = new SystemRegistry()
+        expect(() => registry.register(stubSystem('a', 10, { category: 'sim' }))).toThrow(/reset\(\) and snapshot\(\)/)
+        expect(() => registry.registerState({ id: 'b', order: 1, category: 'sim', reset: () => {} })).toThrow()
+        expect(registry.getAllIds()).toEqual([])
+    })
+
+    it('resetAll walks every entry with reset() in order; snapshotAll only sim entries', () => {
+        const registry = new SystemRegistry()
+        const calls: string[] = []
+        registry.register(stubSystem('late', 30, {
+            category: 'sim',
+            reset: (seed) => calls.push(`late:${seed}`),
+            snapshot: () => 'L',
+        }))
+        registry.registerState({
+            id: 'state',
+            order: 5,
+            category: 'sim',
+            reset: (seed) => calls.push(`state:${seed}`),
+            snapshot: () => ({ s: 1 }),
+        })
+        registry.register(stubSystem('visual', 10, {
+            category: 'presentation',
+            reset: () => calls.push('visual'),
+            snapshot: () => 'never hashed',
+        }))
+        registry.register(stubSystem('plain', 20))
+
+        registry.resetAll(7)
+        expect(calls).toEqual(['state:7', 'visual', 'late:7'])
+        expect(registry.snapshotAll()).toEqual({ state: { s: 1 }, late: 'L' })
+        expect(Object.keys(registry.snapshotAll())).toEqual(['state', 'late'])
+        expect(registry.getSimIds()).toEqual(['state', 'late'])
+        // State-only entries never tick.
+        expect(registry.getRegisteredIds()).toEqual(['visual', 'plain', 'late'])
+    })
+
+    it('restoreAll hands each sim entry its own part', () => {
+        const registry = new SystemRegistry()
+        const restore = vi.fn()
+        registry.registerState({ id: 'a', order: 1, category: 'sim', reset: () => {}, snapshot: () => 1, restore })
+        registry.restoreAll({ a: 42, b: 9 })
+        expect(restore).toHaveBeenCalledWith(42)
+    })
+
+    it('dispose() runs on unregister and on clear', () => {
+        const registry = new SystemRegistry()
+        const a = vi.fn()
+        const b = vi.fn()
+        registry.register(stubSystem('a', 1, { dispose: a }))
+        registry.registerState({ id: 'b', order: 2, dispose: b })
+        registry.unregister('a')
+        expect(a).toHaveBeenCalledTimes(1)
+        expect(registry.has('a')).toBe(false)
+        registry.clear()
+        expect(b).toHaveBeenCalledTimes(1)
+        expect(registry.getAllIds()).toEqual([])
+    })
+})

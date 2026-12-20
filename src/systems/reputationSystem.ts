@@ -1,10 +1,10 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // REPUTATION / PORT AUTHORITY RATING SYSTEM - HarborGlow
 // Simple progression system unlocking ships, light rigs, and training modules
 // =============================================================================
 
 import { useGameStore } from '../store/useGameStore'
+import { wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // REPUTATION TIERS
@@ -342,7 +342,7 @@ export class ReputationSystem {
     this.state.lifetimeReputation += finalAmount
     
     // Track recent gain
-    this.state.recentGains.unshift({ source, amount: finalAmount, time: Date.now() })
+    this.state.recentGains.unshift({ source, amount: finalAmount, time: wallClockMs() })
     if (this.state.recentGains.length > 20) {
       this.state.recentGains.pop()
     }

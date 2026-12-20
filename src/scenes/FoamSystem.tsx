@@ -9,6 +9,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import { waveSystem } from '../systems/WaveSystem'
+import { fxRandom } from '../utils/fx'
 
 // -------------------------------------------------------------------------
 // CONFIG
@@ -119,8 +120,8 @@ export default function FoamSystem() {
         let n = 0
         for (let ix = 0; ix < SPAWN_GRID_RES; ix++) {
           for (let iz = 0; iz < SPAWN_GRID_RES; iz++) {
-            crestXs[n] = camX - SPAWN_GRID_SIZE * 0.5 + ix * step + (Math.random() - 0.5) * step
-            crestZs[n] = camZ - SPAWN_GRID_SIZE * 0.5 + iz * step + (Math.random() - 0.5) * step
+            crestXs[n] = camX - SPAWN_GRID_SIZE * 0.5 + ix * step + (fxRandom() - 0.5) * step
+            crestZs[n] = camZ - SPAWN_GRID_SIZE * 0.5 + iz * step + (fxRandom() - 0.5) * step
             n++
           }
         }
@@ -133,7 +134,7 @@ export default function FoamSystem() {
           const h = crestHeights[i]
           const foam = waveSystem.getFoamAmount(x, z, time)
 
-          if (foam > 0.55 && Math.random() < foam * 0.4) {
+          if (foam > 0.55 && fxRandom() < foam * 0.4) {
             const pos = _crestPos.set(x, h - 2.5 + 0.05, z)
             spawn(pos, 'crest', 0.5 + foam * 0.8)
           }

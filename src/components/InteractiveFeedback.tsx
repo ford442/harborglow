@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, ReactNode } from 'react'
 import { GLASSMORPHISM, SHIP_COLORS, createProgressRingStyles } from './DesignSystem'
 import type { ShipType } from '../store/useGameStore'
+import { wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // PHASE 6.3: INTERACTIVE FEEDBACK SYSTEM
@@ -50,7 +51,7 @@ export function RippleButton({
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
     
-    const newRipple = { id: Date.now(), x, y }
+    const newRipple = { id: wallClockMs(), x, y }
     setRipples(prev => [...prev, newRipple])
     
     setTimeout(() => {

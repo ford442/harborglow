@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // PORT ECONOMY SYSTEM - HarborGlow
 // Lightweight economy layer tied to crane + light-upgrade gameplay
@@ -9,6 +8,7 @@ import { useGameStore } from '../store/useGameStore'
 import { scheduleSave } from '../store/gameStoreTypes'
 import { reputationSystem } from './reputationSystem'
 import { playSound } from './soundEffects'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 // -----------------------------------------------------------------------------
 // This module is a CALCULATOR + CATALOG, not a wallet.
@@ -373,7 +373,7 @@ export class EconomySystem {
   }
 
   getActiveBoosts(): ActiveBoost[] {
-    const now = Date.now()
+    const now = wallClockMs()
     // Clean expired boosts
     this.state.activeBoosts = this.state.activeBoosts.filter(b => b.expiresAt > now)
     return this.state.activeBoosts
@@ -587,10 +587,10 @@ export class EconomySystem {
     if (!specialist) return
 
     this.state.activeBoosts.push({
-      id: `${specialistId}-${Date.now()}`,
+      id: `${specialistId}-${wallClockMs()}`,
       type: specialist.boostType,
       multiplier: specialist.multiplier,
-      expiresAt: Date.now() + (specialist.duration * 1000),
+      expiresAt: wallClockMs() + (specialist.duration * 1000),
       description: `${specialist.name}: ${specialist.description}`,
     })
     this.notifyListeners()
@@ -607,10 +607,10 @@ export class EconomySystem {
       if (!this.spendCredits(specialist.cost, `specialist:${specialistId}`)) return false
 
       const boost: ActiveBoost = {
-        id: `${specialistId}-${Date.now()}`,
+        id: `${specialistId}-${wallClockMs()}`,
         type: specialist.boostType,
         multiplier: specialist.multiplier,
-        expiresAt: Date.now() + (specialist.duration * 1000),
+        expiresAt: wallClockMs() + (specialist.duration * 1000),
         description: `${specialist.name}: ${specialist.description}`
       }
 
@@ -633,7 +633,7 @@ export class EconomySystem {
       installations: 0,
       perfectInstalls: 0,
       totalEarnings: 0,
-      startTime: Date.now()
+      startTime: wallClockMs()
     }
     this.consecutiveSuccesses = 0
   }
@@ -768,7 +768,7 @@ export class EconomySystem {
 
   simulateShift(installations: number = 5, perfectRate: number = 0.6): void {
     for (let i = 0; i < installations; i++) {
-      const isPerfect = Math.random() < perfectRate
+      const isPerfect = fxRandom() < perfectRate
       this.recordInstallation({
         rigType: 'rgb_matrix',
         timeSeconds: isPerfect ? 20 : 35,

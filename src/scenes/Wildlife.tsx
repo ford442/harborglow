@@ -13,6 +13,7 @@ import { useRef, useMemo } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore, WildlifeEntity } from '../store/useGameStore'
+import { fxRandom } from '../utils/fx'
 
 interface WildlifeProps {
     entity: WildlifeEntity
@@ -341,12 +342,12 @@ function BioluminescentPlankton({ entity }: WildlifeProps) {
                 <mesh 
                     key={i}
                     position={[
-                        (Math.random() - 0.5) * 10,
-                        (Math.random() - 0.5) * 4,
-                        (Math.random() - 0.5) * 10
+                        (fxRandom() - 0.5) * 10,
+                        (fxRandom() - 0.5) * 4,
+                        (fxRandom() - 0.5) * 10
                     ]}
                 >
-                    <sphereGeometry args={[0.1 + Math.random() * 0.2, 4, 4]} />
+                    <sphereGeometry args={[0.1 + fxRandom() * 0.2, 4, 4]} />
                     <meshBasicMaterial 
                         color="#88ffff" 
                         transparent 

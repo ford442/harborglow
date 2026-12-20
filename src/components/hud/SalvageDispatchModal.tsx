@@ -3,9 +3,10 @@ import { useGameStore } from '../../store/useGameStore'
 import { createGlassPanelStyles, createButtonStyles } from '../DesignSystem'
 import { recordHostInput } from '../../systems/sim/hostInput'
 import { stormSystem } from '../../systems/StormSystem'
+import { wallClockMs } from '../../utils/fx'
 
 function formatExpiry(expiresAt: number): string {
-  return `${Math.max(0, Math.ceil((expiresAt - Date.now()) / 60000))}m`
+  return `${Math.max(0, Math.ceil((expiresAt - wallClockMs()) / 60000))}m`
 }
 
 export default function SalvageDispatchModal() {

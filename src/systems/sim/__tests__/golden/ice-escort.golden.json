@@ -1,0 +1,44 @@
+{
+  "name": "ice-escort",
+  "ticks": 1500,
+  "replay": {
+    "version": 1,
+    "seed": 3003,
+    "dt": 0.016666666666666666,
+    "inputs": [
+      {
+        "tick": 10,
+        "action": "mission.iceEscort.start",
+        "payload": {
+          "seed": 204
+        }
+      },
+      {
+        "tick": 1400,
+        "action": "mission.iceEscort.complete",
+        "payload": null
+      }
+    ]
+  },
+  "hash": {
+    "total": "fb44da73",
+    "bySystem": {
+      "clock": "1c313774",
+      "store": "10256737",
+      "ship-names": "ec8c43f9",
+      "time": "2714c71f",
+      "moon": "45c859cb",
+      "traffic": "937f40ce",
+      "weather": "69efd13e",
+      "crane-player": "c6a10dd2",
+      "wildlife": "a7ddfa41",
+      "sea-events": "8ae7a1b4",
+      "harbor-events": "6cfe5038",
+      "dynamic-events": "0b5387b3",
+      "waves": "4c41c277",
+      "ice": "20f578db",
+      "storm": "589326f2",
+      "performance": "d37a4a92"
+    }
+  }
+}

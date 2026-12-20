@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // MULTIPLAYER SYSTEM — WebRTC star topology (host ↔ spectators)
 //
@@ -22,16 +21,18 @@ import {
     encodeChat,
     decodeChatPacket,
     decodePongPacket,
+    type HashBody,
     type HelloBody,
 } from './multiplayerCodec'
 import { syncLocalMusicFromStore } from './multiplayerMusicSync'
 import { applyReplayInput } from './sim/applyInput'
-import { hashSimSnapshot } from './sim/hashState'
+import { firstDivergingSystem, hashSimState } from './sim/hashState'
 import { resetDeterministicSystems, tickSimSystems } from './sim/headless'
 import { setHostInputBroadcast } from './sim/hostInput'
 import { simScheduler } from './sim/FixedStepScheduler'
 import { buildIceServers, type TurnEnv } from './iceServers'
 import type { ReplayFile } from './sim/replay'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 const MAX_SPECTATORS = 6
 const SIGNAL_POLL_MS = 500
@@ -51,7 +52,16 @@ function signalBaseUrl(): string {
 }
 
 function generatePeerId(): string {
-    return `peer-${Math.random().toString(36).slice(2, 10)}`
+    return `peer-${fxRandom().toString(36).slice(2, 10)}`
+}
+
+/** A spectator's hash disagreed with the host's: where it first went wrong. */
+export interface DesyncReport {
+    tick: number
+    /** First diverging system id in registry order (`clock` = tick/RNG); null if the host sent no per-system hashes. */
+    system: string | null
+    local: string | null
+    host: string | null
 }
 
 interface PeerConnection {
@@ -72,7 +82,8 @@ class MultiplayerSystem {
     private hostTickWatermark: number | null = null
     private ignoreInputsBefore = 0
     private lastHashTick = -1
-    private pendingHash: { tick: number; fnv: string } | null = null
+    private pendingHash: HashBody | null = null
+    private lastDesync: DesyncReport | null = null
     private resyncCooldownUntil = 0
 
     getTickWatermark(): number | null {
@@ -87,15 +98,28 @@ class MultiplayerSystem {
             this.requestResync()
             return
         }
-        const expected = this.pendingHash.fnv
+        const host = this.pendingHash
         this.pendingHash = null
-        const actual = hashSimSnapshot()
-        if (actual !== expected) {
+        const local = hashSimState()
+        if (local.total !== host.fnv) {
+            const system = host.bySystem ? firstDivergingSystem(local.bySystem, host.bySystem) : null
+            this.lastDesync = {
+                tick: simScheduler.tick,
+                system,
+                local: system ? local.bySystem[system] ?? null : local.total,
+                host: system ? host.bySystem?.[system] ?? null : host.fnv,
+            }
             console.warn(
-                `[multiplayer] hash mismatch at tick ${simScheduler.tick}: local=${actual} host=${expected} — requesting hello`,
+                `[multiplayer] desync at tick ${simScheduler.tick} in system "${system ?? 'unknown (host sent no per-system hashes)'}": ` +
+                `local=${local.total} host=${host.fnv} — requesting hello`,
             )
             this.requestResync()
         }
+    }
+
+    /** The last hash mismatch this spectator saw: tick and first diverging system. */
+    getLastDesync(): DesyncReport | null {
+        return this.lastDesync
     }
 
     onHostSimTick(): void {
@@ -103,7 +127,8 @@ class MultiplayerSystem {
         const tick = simScheduler.tick
         if (tick <= 0 || tick % HASH_EVERY_TICKS !== 0 || tick === this.lastHashTick) return
         this.lastHashTick = tick
-        const bytes = encodeHashPacket({ tick, fnv: hashSimSnapshot() })
+        const { total, bySystem } = hashSimState()
+        const bytes = encodeHashPacket({ tick, fnv: total, bySystem })
         this.broadcastSim(bytes)
     }
 
@@ -131,7 +156,7 @@ class MultiplayerSystem {
         store.setRoomId(roomId)
         store.setConnectionStatus('signalling')
 
-        const seed = (Math.random() * 0xffffffff) >>> 0 || 1
+        const seed = (fxRandom() * 0xffffffff) >>> 0 || 1
         simScheduler.reset(seed)
         resetDeterministicSystems({ preserveStoreMode: true })
         simScheduler.setInputHandler((entry) => applyReplayInput(entry))
@@ -241,7 +266,7 @@ class MultiplayerSystem {
     }
 
     private requestResync(): void {
-        const now = Date.now()
+        const now = wallClockMs()
         if (now < this.resyncCooldownUntil) return
         this.resyncCooldownUntil = now + 2000
         const peer = this.peers.values().next().value
@@ -455,7 +480,7 @@ class MultiplayerSystem {
                     if (!isHostSide) {
                         const pong = decodePongPacket(bytes)
                         if (pong) {
-                            useGameStore.getState().setNetworkLatency(Date.now() - pong.pingTs)
+                            useGameStore.getState().setNetworkLatency(wallClockMs() - pong.pingTs)
                         }
                     }
                     return

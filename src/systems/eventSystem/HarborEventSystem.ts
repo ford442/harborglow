@@ -16,6 +16,13 @@ import { HarborFestival, FESTIVAL_SETLIST } from './harborFestival'
 /** Safety cap on a festival event; the player can also stop it. */
 const FESTIVAL_EVENT_MAX_S = 3600
 
+/** Stable value in [-0.5, 0.5) from an ETA, for layout jitter that must not touch the RNG. */
+function etaJitter(eta: number): number {
+    let h = Math.imul(Math.round(eta) | 0, 0x9e3779b1) >>> 0
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0
+    return ((h ^ (h >>> 13)) >>> 0) / 4294967296 - 0.5
+}
+
 export class HarborEventSystem {
     private activeEvents: Map<string, HarborEvent> = new Map()
     private eventTimers: Map<HarborEventType, number> = new Map()
@@ -203,10 +210,15 @@ export class HarborEventSystem {
         }
     }
     
+    /**
+     * Pure read: scenes call it during render, so it must not draw from the sim
+     * RNG (that made the RNG stream depend on the render count). The lateral
+     * jitter is a hash of the ship's ETA instead.
+     */
     getDistantShipQueue(): { type: ShipType; eta: number; position: [number, number, number] }[] {
         return this.distantShipQueue.map((ship, i) => ({
             ...ship,
-            position: [150 + i * 30, 0, -100 + (simRandom() - 0.5) * 50]
+            position: [150 + i * 30, 0, -100 + etaJitter(ship.eta) * 50]
         }))
     }
     

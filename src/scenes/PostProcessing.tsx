@@ -17,6 +17,7 @@ import { getGpuChoreSession } from '../rendering/gpuChores'
 import { applyGodRays, createGodRaysUniforms, type GodRaysUniforms } from '../shaders/godRaysTsl'
 import { applyColorGrade, createColorGradeUniforms, type ColorGradeLut, type ColorGradeUniforms } from '../shaders/colorGradeTsl'
 import { tsl } from '../shaders/tslCast'
+import { wallClockMs } from '../utils/fx'
 
 interface PostProcessingProps {
   enabled?: boolean
@@ -346,7 +347,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
 
     const spectatorNightActive = isNight && spectatorState.isActive && !!cinematicTargetShip
     const duration = Math.max(1, spectatorState.duration || 10)
-    const elapsed = spectatorNightActive ? (Date.now() - spectatorState.startTime) / 1000 : 0
+    const elapsed = spectatorNightActive ? (wallClockMs() - spectatorState.startTime) / 1000 : 0
     const fadeIn = THREE.MathUtils.clamp(elapsed / 1.3, 0, 1)
     const fadeOut = THREE.MathUtils.clamp((duration - elapsed) / 1.6, 0, 1)
     const cinematicTargetBoost = spectatorNightActive ? fadeIn * fadeOut * cinematicNightBoost : 0

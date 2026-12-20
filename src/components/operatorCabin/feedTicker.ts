@@ -1,3 +1,4 @@
+import { fxNowMs } from '../../utils/fx'
 // =============================================================================
 // FEED TICKER — one requestAnimationFrame loop shared by every CameraPanel.
 //
@@ -16,7 +17,7 @@ let rafId: number | null = null
 let lastMs: number | null = null
 
 function nowMs(): number {
-  return typeof performance !== 'undefined' ? performance.now() : 0
+  return typeof performance !== 'undefined' ? fxNowMs() : 0
 }
 
 function tick(): void {
