@@ -4,22 +4,23 @@
 // =============================================================================
 
 import type { QualityPreset } from '../../store/gameStoreDomainTypes'
+import { QUALITY_TIERS } from '../qualityTiers'
 
 /** Compute workgroup width shared by every particle kernel. */
 export const PARTICLE_WORKGROUP = 64
 
 /** Live-particle ring capacity per tier (issue #236: 250k at high, ≤30k at low). */
 export const PARTICLE_BUDGET: Record<QualityPreset, number> = {
-  low: 30_000,
-  medium: 100_000,
-  high: 250_000,
+  low: QUALITY_TIERS.low.particleBudget,
+  medium: QUALITY_TIERS.medium.particleBudget,
+  high: QUALITY_TIERS.high.particleBudget,
 }
 
 /** Laser beam instances per tier. */
 export const LASER_BUDGET: Record<QualityPreset, number> = {
-  low: 8,
-  medium: 16,
-  high: 24,
+  low: QUALITY_TIERS.low.laserBudget,
+  medium: QUALITY_TIERS.medium.laserBudget,
+  high: QUALITY_TIERS.high.laserBudget,
 }
 
 /** Spawn batches packed per frame (one per emitter burst/stream). */

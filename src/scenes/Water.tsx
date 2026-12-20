@@ -18,6 +18,7 @@ import { MAX_DYNAMIC_LIGHTS, MAX_WAVE_LAYERS } from './water/gerstnerHeight'
 import { createWaterNodeMaterial, type WaterTslUserData } from './water/gerstnerTsl'
 import { createOceanFFTTexture, type OceanFFTTexture } from './water/oceanFFTTexture'
 import { OceanFFTCompute } from './water/oceanFFTCompute'
+import { qualityTier } from '../rendering/qualityTiers'
 import {
   canUseGpuOceanFft,
   oceanFFTSeed,
@@ -96,7 +97,7 @@ export default function Water({ isNight = true }: WaterProps) {
     'Cinema 256': false,
   })
 
-  const segments = quality === 'high' ? 512 : quality === 'medium' ? 256 : 128
+  const segments = qualityTier(quality).waterSegments
 
   const gpuLatchedOff = useRef(false)
   const [gpuEpoch, setGpuEpoch] = useState(0)

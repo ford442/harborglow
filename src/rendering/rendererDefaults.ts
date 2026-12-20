@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import type { RendererCapabilities, ShadowQuality } from './types';
+import { QUALITY_TIERS, isQualityPreset } from './qualityTiers';
 
 /** Structural view of the parts of a renderer we configure. Covers WebGLRenderer and WebGPURenderer. */
 export interface ConfigurableRenderer {
@@ -101,19 +102,9 @@ export function shadowMapTypeForQuality(shadows: ShadowQuality): THREE.ShadowMap
   return shadows === 'off' ? THREE.PCFSoftShadowMap : SHADOW_MAP_TYPES[shadows];
 }
 
-/** Maps the game's quality preset onto a shadow tier. */
+/** Maps the game's quality preset onto a shadow tier (`cinema` and unknowns → soft). */
 export function shadowQualityForPreset(preset: string): ShadowQuality {
-  switch (preset) {
-    case 'low':
-      return 'basic';
-    case 'medium':
-      return 'pcf';
-    case 'high':
-    case 'cinema':
-      return 'soft';
-    default:
-      return 'soft';
-  }
+  return isQualityPreset(preset) ? QUALITY_TIERS[preset].shadows : 'soft';
 }
 
 /**

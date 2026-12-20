@@ -444,6 +444,29 @@ describe('createGameRenderer', () => {
     ).rejects.toBeInstanceOf(WebgpuRequiredError)
   })
 
+  it('passes logarithmicDepthBuffer through to WebGPURenderer', async () => {
+    await runWebgpuBootProbe({ canvas: makeCanvas(), navigatorLike: okNavigator(makeDevice()) })
+    await createGameRenderer({} as HTMLCanvasElement, { preference: 'webgpu', logarithmicDepthBuffer: true })
+    expect(threeWebgpu.instances[0].options).toMatchObject({ logarithmicDepthBuffer: true })
+  })
+
+  it('tracks timestamps only when asked and the device was granted timestamp-query', async () => {
+    const withFeature = Object.assign(makeDevice(), {
+      features: new Set(['timestamp-query']),
+    }) as unknown as GpuDeviceLike
+    await runWebgpuBootProbe({ canvas: makeCanvas(), navigatorLike: okNavigator(withFeature) })
+    await createGameRenderer({} as HTMLCanvasElement, { preference: 'webgpu', gpuTiming: true })
+    await createGameRenderer({} as HTMLCanvasElement, { preference: 'webgpu' })
+    expect(threeWebgpu.instances[0].options).toMatchObject({ trackTimestamp: true })
+    expect(threeWebgpu.instances[1].options).toMatchObject({ trackTimestamp: false })
+
+    resetWebgpuProbe()
+    threeWebgpu.instances.length = 0
+    await runWebgpuBootProbe({ canvas: makeCanvas(), navigatorLike: okNavigator(makeDevice()) })
+    await createGameRenderer({} as HTMLCanvasElement, { preference: 'webgpu', gpuTiming: true })
+    expect(threeWebgpu.instances[0].options).toMatchObject({ trackTimestamp: false })
+  })
+
   it('throws when the probe has not run', async () => {
     await expect(
       createGameRenderer({} as HTMLCanvasElement, { preference: 'webgpu' }),

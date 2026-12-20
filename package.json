@@ -40,7 +40,8 @@
         "models:inspect": "npx --yes @gltf-transform/cli inspect",
         "models:optimize": "npx --yes @gltf-transform/cli optimize",
         "heartbeat": "echo '=== HEARTBEAT ===' && git status --porcelain && grep -r 'TODO\\|FIXME' src/ --include='*.ts' --include='*.tsx' || true && npm run build && npm test",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "bench:lights": "node scripts/bench-rig-lights.mjs"
     },
     "//react": "Keep react/react-dom <19.3: @react-three/fiber@9.7.0 peers react \">=19 <19.3\"; useTransition under <Canvas> throws on 19.3.",
     "dependencies": {

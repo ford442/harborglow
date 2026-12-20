@@ -9,6 +9,7 @@ import {
     type Season,
     type WeatherState,
     type QualityPreset,
+    type QualityMode,
     type HarborType,
     type WaveParams,
 } from '../gameStoreTypes';
@@ -45,8 +46,26 @@ export const createEnvironmentSlice: StateCreator<GameState, [], [], Environment
     // Quality preset
 
     setQualityPreset: (preset: QualityPreset) => {
-        set({ qualityPreset: preset })
+        set({ qualityMode: preset, qualityPreset: preset, renderScale: 1 })
         console.log(`🎨 Quality preset set to: ${preset}`)
+    },
+
+    setQualityMode: (mode: QualityMode) => {
+        if (mode === 'auto') {
+            // Auto starts at the top tier; AdaptiveQualityDriver steps down from there.
+            set({ qualityMode: 'auto', qualityPreset: 'high', renderScale: 1 })
+            console.log('🎨 Quality preset set to: auto')
+            return
+        }
+        get().setQualityPreset(mode)
+    },
+
+    applyAdaptiveQuality: (preset: QualityPreset, renderScale: number) => {
+        const state = get()
+        // Never override an explicit player choice.
+        if (state.qualityMode !== 'auto') return
+        if (state.qualityPreset === preset && state.renderScale === renderScale) return
+        set({ qualityPreset: preset, renderScale })
     },
 
     // Crane control actions

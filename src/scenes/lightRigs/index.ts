@@ -1,5 +1,6 @@
 export { useShaderTime, weatheringShader } from './LightRigAnimations'
 export { InstalledRigVisual } from './InstalledRigVisual'
+export { default as RigLightPool } from './RigLightPool'
 export { default as TankerFlareHeat } from './TankerFlareHeat'
 export {
   computeRigMusicDrive,

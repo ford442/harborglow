@@ -10,6 +10,7 @@
 
 import type { QualityPreset } from '../../store/gameStoreTypes'
 import { getSim } from '../sim/SimContext'
+import { QUALITY_TIERS } from '../../rendering/qualityTiers'
 
 export { fft2d, fft2dR2C, fft2dC2R, getFftPlan, Fft1D } from './fft2d'
 export { stockham2d } from './stockham2d'
@@ -31,9 +32,9 @@ export type OceanFftTier = QualityPreset | 'cinema'
  * Cinema (256²) is GPU-only — never run that size on the JS CPU path.
  */
 export const OCEAN_FFT_SIZE_BY_QUALITY: Record<OceanFftTier, number> = {
-  low: 0,
-  medium: 0,
-  high: 128,
+  low: QUALITY_TIERS.low.oceanFftSize,
+  medium: QUALITY_TIERS.medium.oceanFftSize,
+  high: QUALITY_TIERS.high.oceanFftSize,
   cinema: 256,
 }
 

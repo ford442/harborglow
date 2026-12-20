@@ -56,6 +56,7 @@ const SaveGameSchema = v.looseObject({
   weather: str,
   weatherIntensity: num,
   qualityPreset: str,
+  qualityMode: str,
   twistlockEngaged: bool,
   craneHeight: num,
   craneRotation: num,

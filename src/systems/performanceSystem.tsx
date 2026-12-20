@@ -1,4 +1,4 @@
-import { useRef, useMemo, useEffect, useState } from 'react'
+import { useRef, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
@@ -266,27 +266,4 @@ export function PerformanceOverlay() {
   )
 }
 
-// =============================================================================
-// GLOBAL PERFORMANCE SETTINGS
-// =============================================================================
-
-// Auto-adjust quality based on performance
-export function useAdaptiveQuality() {
-  const stats = usePerformanceMonitor()
-  const setQualityPreset = useGameStore(state => state.setQualityPreset)
-  const qualityPreset = useGameStore(state => state.qualityPreset)
-  
-  useEffect(() => {
-    // Don't auto-adjust if user manually set to low
-    if (qualityPreset === 'low') return
-    
-    // Auto-reduce quality if FPS drops consistently
-    if (stats.fps < 30 && qualityPreset === 'high') {
-      console.log('⚠️ Performance low, reducing quality to medium')
-      setQualityPreset('medium')
-    } else if (stats.fps < 25 && qualityPreset === 'medium') {
-      console.log('⚠️ Performance very low, reducing quality to low')
-      setQualityPreset('low')
-    }
-  }, [stats.fps, qualityPreset, setQualityPreset])
-}
+// Adaptive quality lives in src/rendering/adaptiveQuality.ts (AdaptiveQualityDriver).

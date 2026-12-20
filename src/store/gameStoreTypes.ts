@@ -52,6 +52,7 @@ import {
   HarborEventType,
   Season,
   QualityPreset,
+  QualityMode,
   HarborType,
   CameraTransform,
   Ship,
@@ -126,8 +127,14 @@ interface SerializableState {
     // Weather system
     weather: WeatherState
     weatherIntensity: number
-    // Rendering quality
+    // Rendering quality. `qualityPreset` is the preset every consumer renders
+    // at; `qualityMode` is the player's choice (persisted). In 'auto' the
+    // adaptive controller moves `qualityPreset` and `renderScale` below high;
+    // with an explicit preset neither moves. See docs/RENDERER.md "Quality tiers".
     qualityPreset: QualityPreset
+    qualityMode: QualityMode
+    /** Adaptive multiplier on the tier's dpr cap (1 unless qualityMode is 'auto'). Not persisted. */
+    renderScale: number
     // Crane state
     twistlockEngaged: boolean
     /** Ephemeral: Date.now() when the twistlock last engaged, for install timing. Not persisted. */
@@ -313,7 +320,12 @@ export interface GameState extends SerializableState {
     returnToDock: (shipId: string) => void
     upgradeShipVersion: (shipId: string) => Promise<void>  // Full Structural Overhaul
     setWeather: (weather: WeatherState) => void  // Weather system
-    setQualityPreset: (preset: QualityPreset) => void  // Quality preset
+    /** Explicit player choice: pins the preset and stops adaptive quality. */
+    setQualityPreset: (preset: QualityPreset) => void
+    /** Player choice including 'auto'. */
+    setQualityMode: (mode: QualityMode) => void
+    /** Adaptive controller output; ignored unless qualityMode is 'auto'. */
+    applyAdaptiveQuality: (preset: QualityPreset, renderScale: number) => void
     // Operator-cabin dashboard
     setDashboardLayout: (patch: Partial<DashboardLayout>) => void
     setDashboardView: (viewportId: DashboardViewportId, patch: Partial<DashboardViewEntry>) => void
@@ -446,6 +458,8 @@ export const defaultState: Omit<GameState, GameStateActionKey> = {
     weather: 'clear',
     weatherIntensity: 0.5,
     qualityPreset: 'high',
+    qualityMode: 'auto',
+    renderScale: 1,
     twistlockEngaged: false,
     installAttemptStartedAt: null,
     craneHeight: 15.5,
@@ -692,6 +706,7 @@ export const getSerializableState = (state: GameState): StorageGameState => ({
     shipDockedStatus: state.shipDockedStatus,
     weather: state.weather,
     weatherIntensity: state.weatherIntensity,
+    qualityMode: state.qualityMode,
     dashboardPresets: state.dashboardPresets,
     // An install promotion is temporary: save the user's layout, not the promoted one.
     dashboardLayout: state.dashboardPromotion?.previousLayout ?? state.dashboardLayout,
