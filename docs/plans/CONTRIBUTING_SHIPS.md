@@ -27,7 +27,7 @@ future artist attribution).
 
 If a GLB is missing or fails to load, HarborGlow keeps the procedural hull — no crash.
 
-**Do not** add `icebreaker: 'icebreaker.glb'` to `SHIP_MODEL_FILENAMES` until
+**Do not** set `model.glb: 'icebreaker.glb'` in `src/ships/definitions/icebreaker.ts` until
 `public/models/icebreaker.glb` exists. `npm run models:verify` exist-gates that
 pair so procedural-only PRs stay green.
 
@@ -160,7 +160,7 @@ hardpoints — not convention fallbacks.
 3. Add empties at each upgrade hardpoint; name them `Empty_HP_01`… and record the map in `ships.json`.
 4. Name night-lit meshes `emissive_windows`, `glow_funnel`, etc.
 5. Root the hierarchy under `{shipId}_root`.
-6. Export as GLB to `public/models/{filename}` (see `src/ships/shipModelRegistry.ts`).
+6. Export as GLB to `public/models/{filename}` (the ship definition's `model.glb`).
 7. Run `npm run models:compress`, then `npm run models:verify` (sockets + gzip size + icebreaker exist-gate).
 8. Verify snap alignment in-game: `?renderer=webgl` spawn ship → crane install; repeat with `?renderer=webgpu`.
 
@@ -169,8 +169,8 @@ hardpoints — not convention fallbacks.
 Procedural until `public/models/icebreaker.glb` lands. When it does, in the same
 commit:
 
-1. Add `icebreaker: 'icebreaker.glb'` to `SHIP_MODEL_FILENAMES` in
-   `src/ships/shipModelRegistry.ts`.
+1. Set `model.glb: 'icebreaker.glb'` in `src/ships/definitions/icebreaker.ts`
+   (`shipModelRegistry.ts` derives its filename map from the definitions).
 2. Add a `model` block on the `icebreaker` blueprint with
    `url: "./models/icebreaker.glb"` and `attachmentSocketMap` covering all eight
    upgrade ids: `funnelMain`, `heliDeck`, `towingNotch`, `bridge`,
@@ -178,7 +178,8 @@ commit:
 3. Root node `icebreaker_root`, bow **+Z**, origin waterline amidships, at least
    eight `Empty_HP_*` empties whose names match the socket map keys.
 4. Stretch gzip budget (≤ 800 kB). Flip the Vitest “icebreaker has no GLB”
-   assertion in `src/ships/__tests__/shipModels.test.ts`.
+   assertion in `src/ships/__tests__/shipModels.test.ts`, and drop `icebreaker`
+   from `KNOWN_GAPS.glb` in `src/ships/__tests__/registry.test.ts`.
 
 ### Regenerating retopo placeholders from code
 

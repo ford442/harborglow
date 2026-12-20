@@ -7,13 +7,13 @@ interprets it at play time, ships three native V2 factory shows and the Harbor F
 
 | File | Role |
 |---|---|
-| `src/systems/lightShows/<ship>.ts` | Authored V1 cue lists — the **factory presets** |
-| `src/systems/lightShows/{cruiseFinale,fireboatWaterCannon,icebreakerAurora}.ts` | Native V2 factory presets (rig-group targeting, easing), built with `author.ts` |
+| `src/ships/content/<ship>.ts` | Per-ship **factory presets**: `show.classic` (authored V1 cues), `show.native` (native V2, rig-group targeting + easing, built with `src/ships/content/author.ts`; cruise, fireboat and icebreaker), and the ship's `cutaway` plan. Loaded lazily through each definition's `show.cues` / `show.cutaway` thunks — `loadShipContent()` (`src/ships/content.ts`) runs before the game shell mounts |
+| `src/ships/definitions/<ship>.ts` | `show.title` (festival HUD) and `show.emitters` (GPU-particle emitter bindings) |
 | `src/systems/lightShows/rigCues.ts` | Play-time resolution of `target` / `lengthBeats` / `easing` per rig group |
-| `src/systems/lightShows/showEmitters.ts` | GPU-particle emitter bindings for the native V2 shows (played by `showBindingDriver.ts`, #248) |
+| `src/systems/lightShows/showEmitters.ts` | `FACTORY_SHOW_EMITTERS`, derived from the definitions' `show.emitters` (played by `showBindingDriver.ts`, #248) |
 | `src/systems/lightShows/types.ts` | `LightCue` (= `LightCueV1`), `LightCueV2`, `LightShowV2`, `RigGroupId`, `LightCueEasing` |
 | `src/systems/lightShows/migrate.ts` | `migrateShowV1toV2()` — pure, deterministic |
-| `src/systems/lightShows/index.ts` | `lightShowRegistry` (V1), `authoredShowsV2`, and `lightShowRegistryV2` (native V2 where authored, else migrated once at module load) |
+| `src/systems/lightShows/index.ts` | `lightShowRegistry` (V1), `getAuthoredShowsV2()`, and `lightShowRegistryV2` (native V2 where authored, else migrated once and cached) — views over the lazily loaded ship content, empty until `loadShipContent()` resolves |
 | `src/systems/lightShows/rigGroups.ts` | Attachment point → rig group mapping, `getRigGroups(shipType)` |
 | `src/systems/lightShows/cueEdit.ts` | Piano-roll edits on a `LightShowV2` (fork, place, update). Pure |
 | `src/systems/lightShows/perform.ts` / `performLog.ts` | Pad and gesture cues, scored into the sim hash |

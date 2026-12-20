@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-HarborGlow is a satisfying crane-operator + boat-light-upgrade game built with React, Three.js, and an in-tree WASM AudioWorklet audio engine. Players spawn different ship types, use a dock crane to install glowing light rigs, and trigger synchronized music + lyrics when ships are fully upgraded. The game features three core vessel types (Mega Cruise Liner, Container Vessel, Oil Tanker) plus expanded ship types (Bulk Carrier, LNG, RoRo, Research, Droneship, Ferry, Trawler, Horizon, Fireboat, Icebreaker — 13 total in `SHIP_TYPES`, `src/store/gameStoreDomainTypes.ts`), each with unique upgrade paths, music, and light shows.
+HarborGlow is a satisfying crane-operator + boat-light-upgrade game built with React, Three.js, and an in-tree WASM AudioWorklet audio engine. Players spawn different ship types, use a dock crane to install glowing light rigs, and trigger synchronized music + lyrics when ships are fully upgraded. The game features three core vessel types (Mega Cruise Liner, Container Vessel, Oil Tanker) plus expanded ship types (Bulk Carrier, LNG, RoRo, Research, Droneship, Ferry, Trawler, Horizon, Fireboat, Icebreaker — 13 total), each with unique upgrade paths, music, and light shows. Every per-ship value lives in one definition file per ship, registered in `src/ships/registry.ts` (`SHIPS`, `SHIP_TYPES`, `ShipType`) — see [docs/systems/SHIPS.md](docs/systems/SHIPS.md).
 
 ## Tech Stack
 
@@ -96,7 +96,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
 
 4. **Systems** (`src/systems/`)
    - Modular gameplay systems with no direct mutual dependencies
-   - **Music/Audio**: `music/` (`MusicSystem.ts`, `musicSynthChains.ts`, `musicTracks.ts`, `lyrics.ts`; `musicSystem.ts` is a re-export shim), `craneSoundSystem.ts`, `ambientSoundSystem.ts`, `soundEffects.ts`
+   - **Music/Audio**: `music/` (`MusicSystem.ts`, `musicSynthChains.ts`; per-ship BPM, instruments, lyrics, band and song come from the ship registry; `musicSystem.ts` is a re-export shim), `craneSoundSystem.ts`, `ambientSoundSystem.ts`, `soundEffects.ts`
    - **Visual**: `lightingSystem.ts`, `weatherSystem.ts`, `moonSystem.ts`, `swaySystem.ts`; GPU compute particles + laser beams in `rendering/particles/` + `scenes/particles/` (public API `scenes/particles/fxBus.ts`; see [docs/systems/PARTICLES.md](docs/systems/PARTICLES.md))
    - **Gameplay**: `attachmentSystem.ts`, `shipSpawner.ts`, `economySystem.ts`, `reputationSystem.ts`, `trafficSystem.ts`
    - **Operations**: `StormSystem.ts` (timed storm escalation with intensity), Tugboat mode (first-person vessel control with Rapier physics)
@@ -230,7 +230,8 @@ HarborGlow follows a modular architecture with clear separation of concerns:
 ### Type Definitions
 - `src/types/ShipBlueprint.ts`: Ship blueprint schema (parts, attachment points)
 - `src/types/CameraPreset.ts`: Camera mode enums and dashboard viewport types
-- Game types in `src/store/gameStoreDomainTypes.ts` (re-exported via `gameStoreTypes.ts`): ShipType, WeatherState, CameraMode, GameMode, OperationMode
+- Game types in `src/store/gameStoreDomainTypes.ts` (re-exported via `gameStoreTypes.ts`): ShipType (re-exported from `src/ships/registry.ts`), WeatherState, CameraMode, GameMode, OperationMode
+- `src/ships/types.ts`: `ShipDefinition` and the per-ship content types (`LyricEntry`, `BandInfo`, `Song`, …)
 
 ### Ship Blueprints
 - `src/blueprints/`: JSON or TS definitions for each ship type (geometry, parts, attachment points)
@@ -271,11 +272,11 @@ HarborGlow follows a modular architecture with clear separation of concerns:
    - Add UI/camera transitions in `cameraSystem.ts` if needed
    - Create scene component for new operation (e.g., `Tugboat.tsx`)
 
-4. **Modify Ship Types**:
-   - Update blueprint in `src/types/ShipBlueprint.ts` or `src/blueprints/`
-   - Adjust attachment points (position, rotation relative to ship)
-   - Update `src/systems/music/musicTracks.ts` if new track needed
-   - Register new ship type in `SHIP_TYPES` (`src/store/gameStoreDomainTypes.ts`) and `UPGRADE_TARGETS` (`useGameStore.ts`)
+4. **Add or Modify Ship Types** (see [docs/systems/SHIPS.md](docs/systems/SHIPS.md)):
+   - Everything per-ship (name, colours, spawn names, traffic profile, BPM, instruments, lyrics, band, upgrades, camera, model size, ops numbers) is in `src/ships/definitions/<type>.ts`, written with `defineShip({...})`
+   - Light-show cues and the cutaway plan are in `src/ships/content/<type>.ts`, loaded lazily (`loadShipContent()`)
+   - A new type = one definition file + one line in `src/ships/registry.ts` + its blueprint in `src/blueprints/ships.json` (attachment points); `ShipType` and `SHIP_TYPES` derive from the registry
+   - Never add a `Record<ShipType, …>` table outside `src/ships/`: `src/ships/__tests__/registry.test.ts` fails on one, cross-checks the definition against the blueprint, and prints the content-completeness report (known gaps are an explicit allowlist there)
 
 5. **Debugging**:
    - Leva panel (bottom-right, press collapse to expand): real-time control over audio BPM, light intensity, weather, time, storm intensity
@@ -307,7 +308,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
 
 ## Known Limitations & TODOs
 
-- Ship models: GLBs in `public/models/` registered in `src/ships/shipModelRegistry.ts`, with procedural fallback (`ProceduralShip.tsx`); icebreaker has no GLB yet
+- Ship models: GLBs in `public/models/`, named by each definition's `model.glb` (`src/ships/shipModelRegistry.ts` derives the map), with procedural fallback (`ProceduralShip.tsx`); icebreaker has no GLB yet
 - Tugboat physics: buoyancy tuning ongoing, may need refinement for different wave heights
 - Mission system: storm rescue is first mission type; additional mission types can be added
 - Training system: core modules in place, expansion planned
