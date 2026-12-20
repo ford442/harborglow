@@ -49,10 +49,6 @@ export const SHIPS: { readonly [K in ShipType]: ShipDefinition<K> } = DEFINITION
 /** Ship types in registry order (spawner menu, traffic, tests). */
 export const SHIP_TYPES = Object.keys(SHIPS) as readonly ShipType[]
 
-export function getShip<T extends ShipType>(type: T): ShipDefinition<T> {
-    return SHIPS[type]
-}
-
 /** Retired save / blueprint id → live type, from each definition's `aliases`. */
 export const SHIP_TYPE_ALIASES: Readonly<Record<string, ShipType>> = Object.fromEntries(
     SHIP_TYPES.flatMap((type) => (SHIPS[type].aliases ?? []).map((alias) => [alias, type])),

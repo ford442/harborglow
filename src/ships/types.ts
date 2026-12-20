@@ -29,14 +29,14 @@ export interface BandInfo {
 }
 
 /** One installable light rig (an attachment point id + its menu copy). */
-export interface UpgradeOption {
+interface UpgradeOption {
     partName: string
     label: string
     description: string
 }
 
 /** A row in the HUD ship-status panel. */
-export interface UpgradeCategory {
+interface UpgradeCategory {
     name: string
     icon: string
     parts: readonly string[]
@@ -74,7 +74,7 @@ export interface ShipShowContent {
     native?: LightShowV2
 }
 
-export interface TrafficProfile {
+interface TrafficProfile {
     /** Berth turnaround in game minutes. */
     turnaroundMinutes: number
     namePrefixes: readonly string[]
@@ -86,7 +86,7 @@ export interface TrafficProfile {
     reputationValue: number
 }
 
-export interface ShipColors {
+interface ShipColors {
     primary: string
     secondary: string
     glow: string

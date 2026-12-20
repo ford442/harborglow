@@ -364,3 +364,18 @@ export const scanlineStyle: React.CSSProperties = {
   background: 'rgba(255,255,255,0.03)',
   animation: 'scanline 8s linear infinite',
 }
+
+/** Shared by the status panel's shop and light-show-editor buttons. */
+export const shopInlineButtonStyle: React.CSSProperties = {
+  marginLeft: 'auto',
+  padding: '4px 10px',
+  fontSize: '10px',
+  fontWeight: 600,
+  color: '#ffd700',
+  background: 'rgba(255, 215, 0, 0.1)',
+  border: '1px solid rgba(255, 215, 0, 0.3)',
+  borderRadius: '6px',
+  cursor: 'pointer',
+  minHeight: '32px',
+  pointerEvents: 'auto',
+}

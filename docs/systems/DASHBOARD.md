@@ -195,7 +195,7 @@ real hardware; the 30-second check is at the end of this section.
 - `operatorCabin/pipLoader.ts` is the only path to the 3D code (`import()` of
   `operatorCabin/dash3d/pipFeed.ts`, a ~4 KB lazy chunk; three's WebGPU build is
   already in the vendor chunks). `game-initial` stays at 549 KB gzip (budget 580).
-- The panel (`panels.tsx`) renders a second `<canvas>` *under* the 2D canvas only
+- The panel (`panels/CameraPanel.tsx`) renders a second `<canvas>` *under* the 2D canvas only
   when the decision says 3D. The browser composites the two; nothing is read back
   to the CPU. The PiP canvas stays `visibility: hidden` until a 3D frame has
   actually been presented.
