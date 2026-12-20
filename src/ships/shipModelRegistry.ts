@@ -2,12 +2,12 @@
 // SHIP MODEL REGISTRY — URL map + blueprint attachment ids per GLB-capable type
 //
 // Source of truth is the blueprint's optional `model` block (ShipModelConfig).
-// SHIP_MODEL_FILENAMES remains a convention fallback for blueprints that have
-// not declared one, so adding a hero model stays a JSON-only change.
+// The ship definition's `model.glb` (SHIP_MODEL_FILENAMES) is the fallback for
+// blueprints that have not declared one.
 // =============================================================================
 
 import { getBlueprint, getShipModelConfig, SHIP_BLUEPRINTS } from '../types/ShipBlueprint'
-import type { ShipType } from '../store/gameStoreTypes'
+import { SHIPS, SHIP_TYPES, type ShipType } from './registry'
 import {
   PRIORITY_GLB_SHIP_TYPES,
   type PriorityGlbShipType,
@@ -18,24 +18,16 @@ import {
 const MODEL_BASE = './models'
 
 /**
- * Filename convention: snake_case matching legacy TODO list + stretch fleet.
- * Do not add `icebreaker: 'icebreaker.glb'` until `public/models/icebreaker.glb`
- * exists — `npm run models:verify` exist-gates that pair so procedural-only PRs stay green.
+ * Hero GLB filename per ship type: each definition's `model.glb`. Do not set
+ * `icebreaker`'s until `public/models/icebreaker.glb` exists — `npm run models:verify`
+ * exist-gates that pair so procedural-only PRs stay green.
  */
-export const SHIP_MODEL_FILENAMES: Record<string, string> = {
-  cruise: 'cruise_liner.glb',
-  container: 'container_vessel.glb',
-  tanker: 'oil_tanker.glb',
-  fireboat: 'fireboat.glb',
-  lng: 'lng_carrier.glb',
-  bulk: 'bulk.glb',
-  roro: 'roro.glb',
-  research: 'research.glb',
-  droneship: 'droneship.glb',
-  ferry: 'ferry.glb',
-  trawler: 'trawler.glb',
-  horizon: 'horizon.glb',
-}
+export const SHIP_MODEL_FILENAMES: Readonly<Partial<Record<string, string>>> = Object.fromEntries(
+  SHIP_TYPES.flatMap((type) => {
+    const glb = SHIPS[type].model.glb
+    return glb ? [[type, glb]] : []
+  }),
+)
 
 /**
  * Fully-resolved model settings for a ship type, or null when it has no GLB.

@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type ComponentType } from 'react'
-import { useGameStore, UPGRADE_TARGETS } from './store/useGameStore'
+import { useGameStore } from './store/useGameStore'
+import { SHIPS } from './ships/registry'
+import { loadShipContent } from './ships/content'
 import { ShipSpawner } from './systems/shipSpawner'
 import { loadGameState } from './utils/storage_manager'
 import type { TrainingModuleId } from './systems/trainingSystem'
@@ -148,7 +150,9 @@ function App() {
         setScreen('loading')
         setLoadingStatus('Loading DSP modules...')
         setLoadingProgress(2)
-        await Promise.all([wasmDSP.init(), audioRuntime.resume()])
+        // Ship light shows, cutaways and songs are lazy (src/ships/content.ts); load
+        // them with the DSP so nothing in the game reads an unloaded ship.
+        await Promise.all([wasmDSP.init(), audioRuntime.resume(), loadShipContent()])
 
         const stages = [
             { weight: 10, label: 'Initializing harbor systems...', duration: 300 },
@@ -217,7 +221,7 @@ function App() {
             resetGame()
             const starterType = 'container' as const
             const ship = ShipSpawner.spawnShip(starterType)
-            const targetRigs = UPGRADE_TARGETS[starterType]
+            const targetRigs = SHIPS[starterType].upgradeTarget
             useGameStore.getState().setCraneContract({
                 id: `contract-${ship.id}`,
                 shipId: ship.id,
@@ -313,7 +317,9 @@ function App() {
         }
 
         let cancelled = false
-        void import('./GameShell').then((mod) => {
+        // loadShipContent() is normally settled by runGameStart already; awaiting it
+        // here too keeps every path into the game behind it.
+        void Promise.all([import('./GameShell'), loadShipContent()]).then(([mod]) => {
             if (!cancelled) setGameShellComponent(() => mod.default)
         })
 

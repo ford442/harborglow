@@ -6,6 +6,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Instrument, unlockAudio } from '../systems/audio/voices'
 import { useGameStore } from '../store/useGameStore'
+import { SHIPS } from '../ships/registry'
 import { useScreenShake } from '../hooks/useScreenShake'
 import { RigType } from '../systems/attachmentSystem'
 
@@ -269,18 +270,8 @@ export default function InstallationFeedback({
   // Check if ship is fully upgraded
   const isFullyUpgraded = useCallback(() => {
     if (!ship) return false
-    const upgradeCounts: Record<string, number> = {
-      cruise: 8,
-      container: 10,
-      tanker: 8,
-      bulk: 9,
-      lng: 10,
-      roro: 8,
-      research: 7,
-      droneship: 6,
-    }
     const installed = installedUpgrades.filter((u) => u.shipId === shipId).length
-    return installed >= upgradeCounts[ship.type]
+    return installed >= SHIPS[ship.type].upgradeTarget
   }, [ship, shipId, installedUpgrades])
 
   useEffect(() => {

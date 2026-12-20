@@ -1,4 +1,5 @@
 import shipsJson from '../blueprints/ships.json'
+import { SHIP_TYPE_ALIASES } from '../ships/registry'
 
 // =============================================================================
 // Vessel Blueprint Protocol v1.0
@@ -146,13 +147,9 @@ export const SHIP_BLUEPRINTS: ShipBlueprint[] = BLUEPRINT_REGISTRY.ships
  * @param id - The ship type identifier
  * @returns ShipBlueprint or undefined if not found
  */
-/** Historical JSON ids that still resolve after a rename. */
-const BLUEPRINT_ID_ALIASES: Record<string, string> = {
-  'icebreaker-yamal': 'icebreaker',
-}
-
 export const getBlueprint = (id: string): ShipBlueprint | undefined => {
-  const resolved = BLUEPRINT_ID_ALIASES[id] ?? id
+  // Historical JSON ids (a definition's `aliases`) still resolve after a rename.
+  const resolved = SHIP_TYPE_ALIASES[id] ?? id
   return SHIP_BLUEPRINTS.find(b => b.id === resolved)
 }
 

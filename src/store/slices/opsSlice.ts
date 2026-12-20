@@ -19,8 +19,8 @@ import {
     DEFAULT_HANDSHAKE_SEQUENCE,
     buildHandshakeSequence,
     getReputationTierMultiplier,
-    TUG_TONS_BY_SHIP,
 } from '../gameStoreTypes';
+import { SHIPS } from '../../ships/registry';
 import { reputationSystem } from '../../systems/reputationSystem';
 import type { TrainingModuleId } from '../../systems/trainingSystem';
 import type { TrainingProgress } from '../../systems/trainingSystem';
@@ -183,7 +183,7 @@ export const createOpsSlice: StateCreator<GameState, [], [], OpsSlice> = (set, g
         const tierMultiplier = getReputationTierMultiplier()
         const objectiveCreditReward = Math.round(140 * tierMultiplier)
         const objectiveRepReward = Math.round(24 * tierMultiplier)
-        const objectiveTons = TUG_TONS_BY_SHIP[completedObjective.shipType] ?? 80
+        const objectiveTons = SHIPS[completedObjective.shipType]?.ops.tugTons ?? 80
         const isNightRescue = state.timeOfDay < 6 || state.timeOfDay >= 19
         const tugboatCareerStats: TugboatCareerStats = {
             totalTonsAssisted: state.tugboatCareerStats.totalTonsAssisted + objectiveTons,
@@ -310,7 +310,7 @@ export const createOpsSlice: StateCreator<GameState, [], [], OpsSlice> = (set, g
             : state.salvageSuccessfulTows
         const tugboatCareerStats: TugboatCareerStats = mission.type === 'salvage'
             ? {
-                totalTonsAssisted: state.tugboatCareerStats.totalTonsAssisted + (TUG_TONS_BY_SHIP[mission.targetShipType] ?? 90),
+                totalTonsAssisted: state.tugboatCareerStats.totalTonsAssisted + (SHIPS[mission.targetShipType]?.ops.tugTons ?? 90),
                 cleanTows: state.tugboatCareerStats.cleanTows + (mission.damage <= 10 && !state.towLineSnapped ? 1 : 0),
                 nightRescues: state.tugboatCareerStats.nightRescues + (isNightRescue ? 1 : 0),
                 iceEscorts: state.tugboatCareerStats.iceEscorts,

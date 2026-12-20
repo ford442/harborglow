@@ -181,8 +181,6 @@ src/
 │   │   ├── WaveHeightDebug.tsx
 │   │   ├── index.ts
 │   │   └── styles.ts
-│   ├── upgrade/             # Upgrade configuration
-│   │   └── upgradeConfigs.ts
 │   ├── AttachmentSystemManager.tsx
 │   ├── CraneControls.tsx
 │   ├── CraneDashboard.tsx
@@ -265,7 +263,7 @@ src/
 │   ├── introMusicSystem.ts
 │   ├── lightingSystem.ts    # Beat-synced lighting
 │   ├── moonSystem.ts
-│   ├── musicSystem.ts       # re-export of music/ (MusicSystem, synth chains, lyrics)
+│   ├── musicSystem.ts       # re-export of music/ (MusicSystem, synth chains)
 │   ├── performanceSystem.tsx
 │   ├── reputationSystem.ts
 │   ├── seaEventsSystem.ts
@@ -374,7 +372,7 @@ Root files:
 
 ### Audio Architecture
 - Audio runs on `audioRuntime` (WASM AudioWorklet, shared-memory ring buffers) — see `docs/systems/AUDIO.md`. There is no Tone.js; `src/test/__tests__/audioSetup.test.ts` fails if `tone` is imported or re-added.
-- `MusicSystem` (`music/MusicSystem.ts`) is a singleton. Each ship type has instruments + bus effects (`music/musicSynthChains.ts`) played on the shared beat `transport` (`audio/transport.ts`), clocked by sim time.
+- `MusicSystem` (`music/MusicSystem.ts`) is a singleton. Each ship type has instruments + bus effects (declared in its `src/ships/definitions/<type>.ts`, built by `music/musicSynthChains.ts`) played on the shared beat `transport` (`audio/transport.ts`), clocked by sim time.
 - Lyrics are arrays of `{ time: 'bars:beats', text }` compared against `transport.beats`.
 - BPM is globally adjustable; climax mode temporarily boosts BPM and volume.
 - Additional audio layers: `ambientSoundSystem.ts`, `craneSoundSystem.ts`, `audioVisualSync.ts`, `introMusicSystem.ts`.
@@ -620,8 +618,9 @@ After a lockfile edit, run `rm -rf node_modules && npm ci` once — an existing 
 ## Key Data Types
 
 ```typescript
-// Ship types and their characteristics (8 total)
-type ShipType = 'cruise' | 'container' | 'tanker' | 'bulk' | 'lng' | 'roro' | 'research' | 'droneship'
+// Ship types (13): derived from the registry in src/ships/registry.ts —
+// add a type with one definition file + one registry line (docs/systems/SHIPS.md)
+type ShipType = keyof typeof DEFINITIONS  // 'cruise' | 'container' | … | 'icebreaker'
 
 // Ship definition with attachment points
 interface Ship {
@@ -701,7 +700,7 @@ type TrainingState = 'locked' | 'available' | 'in-progress' | 'completed'
 ## TODOs and Future Work
 
 ### Missing Assets
-- **GLB models**: Hulls in `public/models/` registered in `src/ships/shipModelRegistry.ts` for every ship type except `icebreaker`, which stays procedural until its asset lands.
+- **GLB models**: Hulls in `public/models/`, named by each definition's `model.glb`, for every ship type except `icebreaker` (`glb: null`), which stays procedural until its asset lands.
 
 ### Partially Implemented Systems
 - **Training System**: All 7 modules (`basic-hooks` through `light-show`) have full definitions and tutorials.

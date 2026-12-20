@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT = path.resolve(__dirname, '..')
 const MODELS_DIR = path.join(ROOT, 'public', 'models')
-const REGISTRY_PATH = path.join(ROOT, 'src', 'ships', 'shipModelRegistry.ts')
+const DEFINITIONS_DIR = path.join(ROOT, 'src', 'ships', 'definitions')
 
 export const HERO_SHIP_TYPES = new Set(['cruise', 'container', 'tanker'])
 export const HERO_GZIP_MAX = 1.5 * 1024 * 1024
@@ -23,19 +23,31 @@ export const STRETCH_GZIP_MAX = 800 * 1024
 
 const ICEBREAKER_FILE = 'icebreaker.glb'
 
-/** Parse SHIP_MODEL_FILENAMES from shipModelRegistry.ts (no TS runtime). */
-export function parseShipModelFilenames(source = fs.readFileSync(REGISTRY_PATH, 'utf8')) {
-  const match = source.match(/export const SHIP_MODEL_FILENAMES[^{]*\{([^}]+)\}/)
-  if (!match) {
-    throw new Error('Could not parse SHIP_MODEL_FILENAMES from shipModelRegistry.ts')
-  }
+/**
+ * Ship type → hero GLB filename, read from each ship definition's `model.glb`
+ * (src/ships/definitions/<type>.ts) without a TS runtime. This is the map the app
+ * exposes as SHIP_MODEL_FILENAMES (src/ships/shipModelRegistry.ts).
+ * @param {Record<string, string>} [sources] definition file name → source text (tests)
+ */
+export function parseShipModelFilenames(sources = readDefinitionSources()) {
   /** @type {Record<string, string>} */
   const map = {}
-  for (const line of match[1].split('\n')) {
-    const entry = line.match(/^\s*([A-Za-z0-9_]+)\s*:\s*['"]([^'"]+)['"]/)
-    if (entry) map[entry[1]] = entry[2]
+  for (const [file, source] of Object.entries(sources)) {
+    const type = source.match(/^\s*type:\s*['"]([A-Za-z0-9_]+)['"]/m)
+    const glb = source.match(/^\s*glb:\s*(?:['"]([^'"]+)['"]|null)/m)
+    if (!type || !glb) throw new Error(`Could not parse type / model.glb from ${file}`)
+    if (glb[1]) map[type[1]] = glb[1]
   }
   return map
+}
+
+function readDefinitionSources() {
+  /** @type {Record<string, string>} */
+  const sources = {}
+  for (const file of fs.readdirSync(DEFINITIONS_DIR).filter((f) => f.endsWith('.ts')).sort()) {
+    sources[file] = fs.readFileSync(path.join(DEFINITIONS_DIR, file), 'utf8')
+  }
+  return sources
 }
 
 export function shipTypeForGlbFilename(filename, filenamesMap = parseShipModelFilenames()) {

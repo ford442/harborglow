@@ -1,7 +1,7 @@
 import { useRef, useMemo, useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useGameStore, type ShipType } from '../store/useGameStore'
+import { useGameStore } from '../store/useGameStore'
 
 // =============================================================================
 // PHASE 10.1: LOD SYSTEM (Level of Detail)
@@ -47,113 +47,6 @@ export function useLOD(position: THREE.Vector3 | [number, number, number], confi
   })
   
   return lod
-}
-
-// LOD Ship component - switches detail based on distance
-interface LODShipProps {
-  position: [number, number, number]
-  type: ShipType
-  children?: React.ReactNode
-}
-
-export function LODShip({ position, type, children }: LODShipProps) {
-  const lod = useLOD(position)
-  const groupRef = useRef<THREE.Group>(null)
-  
-  // Hide children (lights, particles) at low LOD
-  useEffect(() => {
-    if (!groupRef.current) return
-    
-    groupRef.current.traverse((child) => {
-      // Cull lights at distance
-      if (child instanceof THREE.Light) {
-        child.visible = lod <= 1
-      }
-      
-      // Simplify particle systems
-      if ((child as any).isPoints) {
-        child.visible = lod <= 2
-      }
-    })
-  }, [lod])
-  
-  if (lod === 3) {
-    // Impostor - simple billboard or box
-    return (
-      <group ref={groupRef} position={position}>
-        <ImpostorMesh type={type} />
-      </group>
-    )
-  }
-  
-  return (
-    <group ref={groupRef} position={position}>
-      {children}
-    </group>
-  )
-}
-
-// Impostor representation for distant ships
-function ImpostorMesh({ type }: { type: ShipType }) {
-  const color = useMemo(() => {
-    switch (type) {
-      case 'cruise': return '#ff6b9d'
-      case 'container': return '#00d4aa'
-      case 'tanker': return '#ff9500'
-      case 'bulk': return '#c8a96e'
-      case 'lng': return '#64b5f6'
-      case 'roro': return '#81c784'
-      case 'research': return '#ce93d8'
-      case 'droneship': return '#fff176'
-      case 'ferry': return '#ef9a9a'
-      case 'trawler': return '#80cbc4'
-      case 'horizon': return '#b0bec5'
-      case 'fireboat': return '#ff3333'
-      case 'icebreaker': return '#c41e3a'
-    }
-  }, [type])
-  
-  const size = useMemo(() => {
-    switch (type) {
-      case 'cruise': return [6, 2, 1.5]
-      case 'container': return [10, 1.5, 2]
-      case 'tanker': return [8, 2, 2.5]
-      case 'bulk': return [12, 1.16, 3.81]
-      case 'lng': return [12, 0.84, 3.84]
-      case 'roro': return [12, 1.01, 4.04]
-      case 'research': return [12, 0.96, 2.88]
-      case 'droneship': return [12, 0.8, 6.13]
-      case 'ferry': return [12, 0.92, 4.8]
-      case 'trawler': return [12, 1.2, 4.2]
-      case 'horizon': return [12, 1.09, 3.49]
-      case 'fireboat': return [12, 1.1, 2.8]
-    }
-  }, [type])
-  
-  const hasBridge = type === 'cruise' || type === 'ferry' || type === 'trawler' || type === 'roro' || type === 'fireboat'
-  const hasMast = type === 'research' || type === 'horizon' || type === 'droneship' || type === 'fireboat'
-  const [sx, sy, sz] = size as [number, number, number]
-  
-  return (
-    <group>
-      <mesh>
-        <boxGeometry args={[sx, sy, sz]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
-      </mesh>
-      {hasBridge && (
-        <mesh position={[0, sy * 0.75, sz * 0.15]}>
-          <boxGeometry args={[sx * 0.4, sy * 0.5, sz * 0.3]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.8} />
-        </mesh>
-      )}
-      {hasMast && (
-        <mesh position={[0, sy * 1.1, 0]}>
-          <cylinderGeometry args={[sx * 0.06, sx * 0.06, sy * 1.2, 8]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.8} />
-        </mesh>
-      )}
-    </group>
-  )
 }
 
 // LOD Particle System

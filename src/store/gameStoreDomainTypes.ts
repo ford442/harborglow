@@ -5,29 +5,11 @@
 // =============================================================================
 
 import { reputationSystem } from '../systems/reputationSystem'
+import { SHIP_TYPES, SHIP_TYPE_ALIASES, type ShipType } from '../ships/registry'
 
-export const SHIP_TYPES = [
-    'cruise',
-    'container',
-    'tanker',
-    'bulk',
-    'lng',
-    'roro',
-    'research',
-    'droneship',
-    'ferry',
-    'trawler',
-    'horizon',
-    'fireboat',
-    'icebreaker',
-] as const
-
-export type ShipType = (typeof SHIP_TYPES)[number]
-
-/** Legacy blueprint / save aliases that still resolve to a live ShipType. */
-const SHIP_TYPE_ALIASES: Record<string, ShipType> = {
-    'icebreaker-yamal': 'icebreaker',
-}
+// Ship types derive from the registry (src/ships/registry.ts); re-exported here
+// so store-facing code keeps one import site.
+export { SHIP_TYPES, type ShipType } from '../ships/registry'
 
 export function isShipType(value: unknown): value is ShipType {
     return typeof value === 'string' && (SHIP_TYPES as readonly string[]).includes(value)
@@ -236,22 +218,6 @@ export type TugboatUpgradeId =
     | 'searchlight_rig'
     | 'dynamic_positioning_assist'
 export type TugboatUpgradeState = Record<TugboatUpgradeId, boolean>
-
-export const TUG_TONS_BY_SHIP: Record<ShipType, number> = {
-    cruise: 160,
-    container: 125,
-    tanker: 145,
-    bulk: 135,
-    lng: 140,
-    roro: 95,
-    research: 80,
-    droneship: 70,
-    ferry: 65,
-    trawler: 45,
-    horizon: 90,
-    fireboat: 30,
-    icebreaker: 155,
-}
 
 export function getReputationTierMultiplier(): number {
     switch (reputationSystem.getTier()) {

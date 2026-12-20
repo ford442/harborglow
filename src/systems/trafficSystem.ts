@@ -4,6 +4,7 @@
 // =============================================================================
 
 import { useGameStore, Ship, ShipType } from '../store/useGameStore'
+import { SHIPS } from '../ships/registry'
 import { timeSystem, DayPhase } from './timeSystem'
 import { weatherSystem } from './weatherSystem'
 import { harborEventSystem } from './eventSystem'
@@ -59,22 +60,7 @@ const TRAFFIC_CONFIG = {
     nightReduction: 0.4,
     baseArrivalRate: 0.5,         // Ships per game hour
     
-    // Turnaround times by ship type (game minutes)
-    turnaroundTimes: {
-        cruise: 120,      // 2 hours - passengers need to disembark
-        container: 180,   // 3 hours - cargo operations
-        tanker: 240,      // 4 hours - safety protocols
-        bulk: 200,
-        lng: 300,
-        roro: 90,
-        research: 60,
-        droneship: 45,
-        ferry: 30,       // Quick turnaround - passengers + vehicles
-        trawler: 60,     // Offload catch + resupply
-        horizon: 90,     // Research ops and equipment checks
-        fireboat: 20,    // Quick emergency response turnaround
-        icebreaker: 180, // Arctic escort / channel clearing
-    } as Record<ShipType, number>,
+    // Turnaround times by ship type: each definition's spawn.traffic.turnaroundMinutes
     
     // Time pressure thresholds
     warningThreshold: 30,         // Minutes - yellow warning
@@ -110,49 +96,19 @@ const SCHEDULE_PREFERENCES: Record<DayPhase, ShipType[]> = {
 // =============================================================================
 
 function generateShipName(type: ShipType): string {
-    const prefixes: Record<ShipType, string[]> = {
-        cruise: ['Pacific', 'Golden', 'Star', 'Majestic', 'Royal'],
-        container: ['MSC', 'Maersk', 'Ever', 'COSCO', 'Hapag'],
-        tanker: ['Oil', 'Petro', 'Marine', 'Atlantic', 'Global'],
-        bulk: ['Iron', 'Coal', 'Grain', 'Mineral', 'Bulk'],
-        lng: ['Gas', 'LNG', 'Cryo', 'Arctic', 'Energy'],
-        roro: ['Auto', 'Wheel', 'Drive', 'Ferry', 'Carrier'],
-        research: ['Research', 'Survey', 'Ocean', 'Marine', 'Polar'],
-        droneship: ['SpaceX', 'Blue', 'Rocket', 'Launch', 'Orbit'],
-        ferry: ['Island', 'Harbour', 'Bay', 'Channel', 'Coastal'],
-        trawler: ['North', 'Silver', 'Iron', 'Cold', 'Deep'],
-        horizon: ['Horizon', 'Abyss', 'Deep', 'Ocean', 'Trench'],
-        fireboat: ['Rescue', 'Guardian', 'Shield', 'Alert', 'Spray'],
-        icebreaker: ['Arctic', 'Polar', 'Northern', 'Frost', 'Vaygach']
-    }
+    const traffic = SHIPS[type].spawn.traffic
     const suffixes = ['Star', 'Queen', 'Leader', 'Express', 'Glory', 'Venture', 'Pioneer']
-    const prefix = prefixes[type][Math.floor(simRandom() * prefixes[type].length)]
+    const prefix = traffic.namePrefixes[Math.floor(simRandom() * traffic.namePrefixes.length)]
     const suffix = suffixes[Math.floor(simRandom() * suffixes.length)]
     const number = Math.floor(simRandom() * 900) + 100
     
-    return type === 'container' || type === 'tanker' 
+    return traffic.numberedNames
         ? `${prefix} ${suffix} ${number}`
         : `${prefix} ${suffix}`
 }
 
 function generateOriginDestination(type: ShipType): { origin: string; destination: string } {
-    const ports: Record<ShipType, string[]> = {
-        cruise: ['Vancouver', 'Seattle', 'Los Angeles', 'Mexico', 'Alaska'],
-        container: ['Shanghai', 'Singapore', 'Busan', 'Tokyo', 'Long Beach'],
-        tanker: ['Valdez', 'Houston', 'Rotterdam', 'Singapore', 'Vladivostok'],
-        bulk: ['Port Hedland', 'Santos', 'Cape Town', 'Qingdao', 'Norfolk'],
-        lng: ['Qatar', 'Australia', 'Malaysia', 'Nigeria', 'Norway'],
-        roro: ['Japan', 'Korea', 'Germany', 'Belgium', 'California'],
-        research: ['Scripps', 'Woods Hole', 'Monterey', 'Hawaii', 'Antarctica'],
-        droneship: ['Cape Canaveral', 'Vandenberg', 'Kennedy', 'Canaveral', 'Kwajalein'],
-        ferry: ['Victoria', 'Vancouver Island', 'Nanaimo', 'Horseshoe Bay', 'Swartz Bay'],
-        trawler: ['Juneau', 'Kodiak', 'Dutch Harbor', 'Sitka', 'Ketchikan'],
-        horizon: ['Woods Hole', 'Scripps', 'Monterey Bay', 'Hawaii', 'South Pacific'],
-        fireboat: ['Harbor Station', 'Fire Dock', 'Emergency Pier', 'Rescue Berth', 'Port Authority'],
-        icebreaker: ['Murmansk', 'Sabetta', 'Dudinka', 'Pevek', 'Dikson']
-    }
-
-    const possiblePorts = ports[type]
+    const possiblePorts = SHIPS[type].spawn.traffic.ports
     const origin = possiblePorts[Math.floor(simRandom() * possiblePorts.length)]
     let destination = possiblePorts[Math.floor(simRandom() * possiblePorts.length)]
     while (destination === origin) {
@@ -163,22 +119,7 @@ function generateOriginDestination(type: ShipType): { origin: string; destinatio
 }
 
 function generateCargoType(type: ShipType): string {
-    const cargos: Record<ShipType, string[]> = {
-        cruise: ['Tourists', 'Cruise Passengers', 'Expedition'],
-        container: ['Electronics', 'Automotive', 'Consumer Goods', 'Machinery'],
-        tanker: ['Crude Oil', 'Refined Products', 'Chemicals'],
-        bulk: ['Iron Ore', 'Coal', 'Grain', 'Bauxite'],
-        lng: ['Liquefied Natural Gas', 'LNG'],
-        roro: ['Vehicles', 'Heavy Equipment', 'Trailers'],
-        research: ['Scientific Equipment', 'Research Team', 'Samples'],
-        droneship: ['Rocket Booster', 'Fairing Recovery', 'Satellite'],
-        ferry: ['Passengers', 'Vehicles', 'Day Tourists'],
-        trawler: ['Salmon', 'Halibut', 'Crab', 'Pollock'],
-        horizon: ['Scientific Equipment', 'Research Team', 'Core Samples', 'ROV Systems'],
-        fireboat: ['Emergency Crew', 'Fire Suppression Gear', 'Rescue Equipment', 'Foam Supply'],
-        icebreaker: ['Ice Escort', 'Convoy Lead', 'Channel Breaking', 'NSR Escort']
-    }
-    const options = cargos[type]
+    const options = SHIPS[type].spawn.traffic.cargos
     return options[Math.floor(simRandom() * options.length)]
 }
 
@@ -302,7 +243,7 @@ class TrafficSystem {
         else if (simRandom() < 0.25) priority = 'priority'
         
         // Calculate turnaround
-        let turnaround = TRAFFIC_CONFIG.turnaroundTimes[shipType]
+        let turnaround = SHIPS[shipType].spawn.traffic.turnaroundMinutes
         turnaround *= this.timePressureMultiplier
         if (priority === 'vip') turnaround *= 0.8 // VIP ships expect faster service
         if (priority === 'emergency') turnaround *= 1.5 // Emergency ships can stay longer
@@ -339,16 +280,10 @@ class TrafficSystem {
     }
     
     private calculateReputationValue(type: ShipType, priority: ShipPriority): number {
-        const baseValue: Record<ShipType, number> = {
-            cruise: 15, container: 10, tanker: 12, bulk: 8,
-            lng: 14, roro: 8, research: 20, droneship: 25,
-            ferry: 8, trawler: 6, horizon: 18, fireboat: 22,
-            icebreaker: 24
-        }
         const priorityMult: Record<ShipPriority, number> = {
             normal: 1, priority: 1.5, vip: 2, emergency: 3
         }
-        return Math.floor(baseValue[type] * priorityMult[priority])
+        return Math.floor(SHIPS[type].spawn.traffic.reputationValue * priorityMult[priority])
     }
     
     // ===================================================================
@@ -583,7 +518,7 @@ class TrafficSystem {
         // Update existing ships
         this.queue.ships.forEach(ship => {
             if (ship.status === 'queued') {
-                const baseTurnaround = TRAFFIC_CONFIG.turnaroundTimes[ship.type]
+                const baseTurnaround = SHIPS[ship.type].spawn.traffic.turnaroundMinutes
                 ship.turnaroundMinutes = baseTurnaround * this.timePressureMultiplier
                 ship.departureDeadline = ship.scheduledArrival + ship.turnaroundMinutes
             }

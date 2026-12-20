@@ -1,19 +1,10 @@
 import { useMemo } from 'react'
 import { useGameStore } from '../../store/useGameStore'
+import { SHIPS } from '../../ships/registry'
 
 const INTERACTION_RANGE = 12
 const PROXIMITY_RANGE = 22
 
-const SHIP_TYPE_LABELS: Record<string, string> = {
-    mega_cruise: 'Mega Cruise Liner',
-    container_vessel: 'Container Vessel',
-    oil_tanker: 'Oil Tanker',
-    bulk_carrier: 'Bulk Carrier',
-    lng: 'LNG Carrier',
-    roro: 'RoRo Vessel',
-    research: 'Research Ship',
-    droneship: 'Droneship',
-}
 
 export default function DockWalkHUD() {
     const walkingPosition = useGameStore(s => s.walkingPosition)
@@ -66,9 +57,9 @@ export default function DockWalkHUD() {
             {isNearShip && nearestShip && (
                 <div style={proximityCardStyle}>
                     <div style={shipNameStyle}>
-                        {nearestShip.name ?? SHIP_TYPE_LABELS[nearestShip.type] ?? nearestShip.type}
+                        {nearestShip.name ?? SHIPS[nearestShip.type]?.display.name ?? nearestShip.type}
                     </div>
-                    <div style={shipTypeStyle}>{SHIP_TYPE_LABELS[nearestShip.type] ?? nearestShip.type}</div>
+                    <div style={shipTypeStyle}>{SHIPS[nearestShip.type]?.display.name ?? nearestShip.type}</div>
                     <div style={rigsBarStyle}>
                         <div style={rigsLabelStyle}>
                             Light Rigs: {shipUpgradeCount} / {nearestShip.attachmentPoints.length}

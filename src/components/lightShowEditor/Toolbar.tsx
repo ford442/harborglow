@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from 'zustand'
-import { SHIP_TYPE_LIGHT_COLORS } from '../../systems/attachmentSystem'
+import { SHIPS } from '../../ships/registry'
 import { QUANTIZE_GRIDS, barCount, type QuantizeGrid } from '../../systems/lightShows/editor/editorModel'
 import type { EditorSession } from '../../systems/lightShows/editor/editorSession'
 import type { LightCueEasing, LightCuePattern } from '../../systems/lightShows/types'
@@ -27,7 +27,7 @@ export default function Toolbar({ session }: { session: EditorSession }) {
 
   const bars = barCount(draft.show.loopBeats)
   const palette = useMemo(() => {
-    const colors = [SHIP_TYPE_LIGHT_COLORS[shipType], '#ffffff', ...draft.show.cues.map((c) => c.color)]
+    const colors = [SHIPS[shipType]?.display.rigColor, '#ffffff', ...draft.show.cues.map((c) => c.color)]
     return [...new Set(colors.filter(Boolean).map((c) => c.toLowerCase()))].slice(0, 14)
   }, [shipType, draft.show.cues])
 

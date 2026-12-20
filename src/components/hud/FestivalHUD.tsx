@@ -8,18 +8,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { harborEventSystem } from '../../systems/eventSystem/HarborEventSystem'
 import type { FestivalPhase } from '../../systems/eventSystem/harborFestival'
 import { recordHostInput } from '../../systems/sim'
-import type { ShipType } from '../../store/useGameStore'
+import { SHIPS } from '../../ships/registry'
 import { createGlassPanelStyles, TYPOGRAPHY } from '../DesignSystem'
 
 const festival = harborEventSystem.festival
 const subscribe = (cb: () => void) => festival.subscribe(cb)
 const getSnapshot = () => festival.getSnapshot()
-
-const SHOW_TITLES: Partial<Record<ShipType, string>> = {
-  cruise: 'Cruise Liner Finale',
-  fireboat: 'Fireboat Water-Cannon Show',
-  icebreaker: 'Icebreaker Aurora',
-}
 
 const PHASE_LABELS: Record<FestivalPhase, string> = {
   idle: '',
@@ -69,7 +63,7 @@ export default function FestivalHUD({ canControl }: { canControl: boolean }) {
               🎪 Harbor Festival · Act {snap.actIndex + 1}/{total}
             </div>
             <div style={{ fontSize: 14, fontWeight: 700, color: '#ffd700' }}>
-              {SHOW_TITLES[shipType] ?? shipType}
+              {SHIPS[shipType]?.show.title ?? shipType}
             </div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)' }}>{PHASE_LABELS[snap.phase]}</div>
             {canControl && (

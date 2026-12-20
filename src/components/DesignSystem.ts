@@ -2,7 +2,7 @@
 // PHASE 6.1: HUD DESIGN SYSTEM - Glassmorphism & Animations
 // =============================================================================
 
-import { ShipType } from '../store/useGameStore'
+import { mapShips } from '../ships/registry'
 
 export const GLASSMORPHISM = {
   background: 'rgba(20, 20, 30, 0.6)',
@@ -125,92 +125,8 @@ export const ANIMATIONS = {
   `
 }
 
-// Ship type color palette
-export const SHIP_COLORS: Record<ShipType, {
-  primary: string
-  secondary: string
-  glow: string
-  gradient: string
-}> = {
-  cruise: {
-    primary: '#ff6b9d',
-    secondary: '#ff8fb3',
-    glow: '#ff6b9d80',
-    gradient: 'linear-gradient(135deg, #ff6b9d, #ff8fb3)'
-  },
-  container: {
-    primary: '#00d4aa',
-    secondary: '#00ffb8',
-    glow: '#00d4aa80',
-    gradient: 'linear-gradient(135deg, #00d4aa, #00ffb8)'
-  },
-  tanker: {
-    primary: '#ff9500',
-    secondary: '#ffb84d',
-    glow: '#ff950080',
-    gradient: 'linear-gradient(135deg, #ff9500, #ffb84d)'
-  },
-  bulk: {
-    primary: '#8b4513',
-    secondary: '#a0522d',
-    glow: '#8b451380',
-    gradient: 'linear-gradient(135deg, #8b4513, #a0522d)'
-  },
-  lng: {
-    primary: '#00bfff',
-    secondary: '#87ceeb',
-    glow: '#00bfff80',
-    gradient: 'linear-gradient(135deg, #00bfff, #87ceeb)'
-  },
-  roro: {
-    primary: '#9b59b6',
-    secondary: '#bb8fce',
-    glow: '#9b59b680',
-    gradient: 'linear-gradient(135deg, #9b59b6, #bb8fce)'
-  },
-  research: {
-    primary: '#2ecc71',
-    secondary: '#58d68d',
-    glow: '#2ecc7180',
-    gradient: 'linear-gradient(135deg, #2ecc71, #58d68d)'
-  },
-  droneship: {
-    primary: '#34495e',
-    secondary: '#5d6d7e',
-    glow: '#34495e80',
-    gradient: 'linear-gradient(135deg, #34495e, #5d6d7e)'
-  },
-  ferry: {
-    primary: '#00cc88',
-    secondary: '#33ddaa',
-    glow: '#00cc8880',
-    gradient: 'linear-gradient(135deg, #00cc88, #33ddaa)'
-  },
-  trawler: {
-    primary: '#cc8833',
-    secondary: '#ddaa55',
-    glow: '#cc883380',
-    gradient: 'linear-gradient(135deg, #cc8833, #ddaa55)'
-  },
-  horizon: {
-    primary: '#3388cc',
-    secondary: '#55aaee',
-    glow: '#3388cc80',
-    gradient: 'linear-gradient(135deg, #3388cc, #55aaee)'
-  },
-  fireboat: {
-    primary: '#ff3333',
-    secondary: '#ff6666',
-    glow: '#ff333380',
-    gradient: 'linear-gradient(135deg, #ff3333, #3366ff)'
-  },
-  icebreaker: {
-    primary: '#c41e3a',
-    secondary: '#e65c00',
-    glow: '#7ec8e380',
-    gradient: 'linear-gradient(135deg, #c41e3a, #7ec8e3)'
-  }
-}
+// Ship type color palette: each definition's display.colors
+export const SHIP_COLORS = mapShips((ship) => ship.display.colors)
 
 // Inject all animations into document
 export function injectDesignSystem() {

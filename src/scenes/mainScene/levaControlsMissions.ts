@@ -1,5 +1,6 @@
 import { useControls } from 'leva'
 import { useGameStore } from '../../store/useGameStore'
+import { SHIPS } from '../../ships/registry'
 import { stormSystem } from '../../systems/StormSystem'
 import { waveSystem } from '../../systems/WaveSystem'
 import { trainingSystem, TrainingModuleId } from '../../systems/trainingSystem'
@@ -80,11 +81,6 @@ export function useMissionLevaControls() {
                     const objectives = store.tugboatObjectives
                     if (objectives.length > 0 && !store.activeMission) {
                         const target = objectives[0]
-                        const rewards: Record<string, number> = {
-                            cruise: 800, container: 1200, tanker: 1500,
-                            bulk: 1000, lng: 1400, roro: 900,
-                            research: 700, droneship: 600
-                        }
                         store.setActiveMission({
                             id: `rescue-${Date.now()}`,
                             type: 'storm_rescue',
@@ -94,7 +90,7 @@ export function useMissionLevaControls() {
                             timeRemaining: 120,
                             damage: 0,
                             maxDamage: 100,
-                            reward: rewards[target.shipType] || 1000,
+                            reward: SHIPS[target.shipType]?.ops.rescueReward ?? 1000,
                             status: 'active',
                             berthCenter: target.berthCenter,
                             berthRadius: target.berthRadius,

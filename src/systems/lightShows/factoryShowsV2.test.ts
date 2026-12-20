@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { authoredShowsV2, PRESET_LOOP_BEATS } from './index'
+import { getAuthoredShowsV2, PRESET_LOOP_BEATS } from './index'
 import { getRigGroups } from './rigGroups'
 import { RIG_GROUP_IDS, resolveGroupCue } from './rigCues'
 import { FACTORY_SHOW_EMITTERS, getActiveShowEmitters } from './showEmitters'
@@ -7,6 +7,7 @@ import { parseLightShow } from '../../schemas/lightShow'
 import { getBlueprint } from '../../types/ShipBlueprint'
 import type { ShipType } from '../../store/gameStoreTypes'
 
+const authoredShowsV2 = getAuthoredShowsV2()
 const authored = Object.entries(authoredShowsV2) as Array<[ShipType, NonNullable<(typeof authoredShowsV2)[ShipType]>]>
 
 describe('native V2 factory shows (#253)', () => {

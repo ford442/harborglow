@@ -44,23 +44,6 @@ export const RIG_TYPE_COLORS: Record<RigType, { primary: string; glow: string; i
   searchlight: { primary: '#ffffff', glow: '#ffffff60', intensity: 3.5 },
 }
 
-// Ship type accent colors for installed lights
-export const SHIP_TYPE_LIGHT_COLORS: Record<ShipType, string> = {
-  cruise: '#00d4ff',
-  container: '#ffaa00',
-  tanker: '#ff4444',
-  bulk: '#88ff88',
-  lng: '#4488ff',
-  roro: '#ff88ff',
-  research: '#88ffff',
-  droneship: '#ffff88',
-  ferry: '#00ffcc',
-  trawler: '#ffcc44',
-  horizon: '#44aaff',
-  fireboat: '#ff4444',
-  icebreaker: '#7ec8e3',
-}
-
 // Attachment system configuration
 export interface AttachmentSystemConfig {
   showPoints: boolean

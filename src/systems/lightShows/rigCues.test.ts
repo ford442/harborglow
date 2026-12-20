@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { lightShowRegistry, PRESET_LOOP_BEATS, SHIP_BPM } from './index'
 import { migrateShowV1toV2 } from './migrate'
-import { authorShowV2, cue } from './author'
+import { authorShowV2, cue } from '../../ships/content/author'
 import {
   RIG_GROUP_IDS,
   createRigGroupCueState,

@@ -11,8 +11,8 @@ import {
   AttachmentState, 
   RigType, 
   RIG_TYPE_COLORS, 
-  SHIP_TYPE_LIGHT_COLORS
 } from '../systems/attachmentSystem'
+import { SHIPS } from '../ships/registry'
 import type { ShipType } from '../store/useGameStore'
 import { InstalledRigVisual } from './lightRigs/InstalledRigVisual'
 
@@ -311,7 +311,7 @@ export default function AttachmentPointVisual({
   
   // Get colors
   const colors = useMemo(() => RIG_TYPE_COLORS[rigType], [rigType])
-  const shipColor = SHIP_TYPE_LIGHT_COLORS[shipType]
+  const shipColor = SHIPS[shipType]?.display.rigColor
   
   // Prominent cyan styling when this ship is selected and point is available/hovered
   const isProminent = isCurrentShip && (state === 'available' || state === 'hovered')

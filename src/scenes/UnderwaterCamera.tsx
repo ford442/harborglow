@@ -2,6 +2,7 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
+import { SHIPS } from '../ships/registry'
 import { useAudioVisualSync } from '../systems/audioVisualSyncHooks'
 
 // =============================================================================
@@ -156,17 +157,8 @@ export default function UnderwaterCamera({ intensity = 1 }: UnderwaterCameraProp
     const shipPos = new THREE.Vector3(...currentShip.position)
     const rays: { position: THREE.Vector3; angle: number; intensity: number; color: THREE.Color }[] = []
     
-    // Ship type specific colors
-    const colors: Record<string, string> = {
-      cruise: '#ff6b9d',
-      container: '#00d4aa',
-      tanker: '#ff9500',
-      bulk: '#8b4513',
-      lng: '#00bfff',
-      roro: '#9b59b6',
-      research: '#2ecc71',
-      droneship: '#34495e'
-    }
+    // Ship type specific colors (each definition's display.colors.primary)
+    const rayColor = SHIPS[currentShip.type]?.display.colors.primary ?? '#ffffff'
     
     // Create rays from ship lights piercing through water
     for (let i = 0; i < 6; i++) {
@@ -178,7 +170,7 @@ export default function UnderwaterCamera({ intensity = 1 }: UnderwaterCameraProp
         position: shipPos.clone().add(offset),
         angle: angle + Math.PI,
         intensity: godRayRef.current.intensity * intensityMult,
-        color: new THREE.Color(colors[currentShip.type] || '#ffffff')
+        color: new THREE.Color(rayColor)
       })
     }
     
