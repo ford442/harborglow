@@ -215,6 +215,52 @@ describe('store persistence', () => {
   })
 })
 
+describe('graphics quality mode', () => {
+  beforeEach(() => {
+    loadGameState.mockReset()
+    useGameStore.getState().setQualityMode('auto')
+  })
+
+  it('auto lets the adaptive controller move preset and render scale', () => {
+    useGameStore.getState().applyAdaptiveQuality('medium', 0.7)
+    expect(useGameStore.getState()).toMatchObject({ qualityMode: 'auto', qualityPreset: 'medium', renderScale: 0.7 })
+  })
+
+  it('an explicit preset pins quality: adaptive output is ignored', () => {
+    const store = useGameStore.getState()
+    store.applyAdaptiveQuality('low', 0.5)
+    store.setQualityPreset('high')
+    expect(useGameStore.getState()).toMatchObject({ qualityMode: 'high', qualityPreset: 'high', renderScale: 1 })
+    useGameStore.getState().applyAdaptiveQuality('low', 0.5)
+    expect(useGameStore.getState()).toMatchObject({ qualityPreset: 'high', renderScale: 1 })
+  })
+
+  it('switching back to auto restarts from high at full resolution', () => {
+    useGameStore.getState().setQualityMode('low')
+    useGameStore.getState().setQualityMode('auto')
+    expect(useGameStore.getState()).toMatchObject({ qualityMode: 'auto', qualityPreset: 'high', renderScale: 1 })
+  })
+
+  it('persists the choice, not the adaptive state, and survives New Game', () => {
+    useGameStore.getState().setQualityMode('medium')
+    const serialized = getSerializableState(useGameStore.getState())
+    expect(serialized.qualityMode).toBe('medium')
+    expect(serialized).not.toHaveProperty('renderScale')
+    useGameStore.getState().resetGame()
+    expect(useGameStore.getState().qualityMode).toBe('medium')
+  })
+
+  it('restores the saved choice; absent or invalid falls back to auto', () => {
+    loadGameState.mockReturnValue({ ships: [], craneUpgrades: [], musicEnabled: true, qualityMode: 'low' })
+    useGameStore.getState().loadSavedState()
+    expect(useGameStore.getState()).toMatchObject({ qualityMode: 'low', qualityPreset: 'low' })
+
+    loadGameState.mockReturnValue({ ships: [], craneUpgrades: [], musicEnabled: true, qualityMode: 'ultra' })
+    useGameStore.getState().loadSavedState()
+    expect(useGameStore.getState()).toMatchObject({ qualityMode: 'auto', qualityPreset: 'high' })
+  })
+})
+
 describe('install metrics', () => {
   beforeEach(() => {
     vi.useFakeTimers()

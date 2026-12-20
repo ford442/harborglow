@@ -11,6 +11,7 @@ import {
   createGameRenderer,
   parseScreenshotMode,
   resolveContextOptions,
+  parseTiledLighting,
   shadowMapTypeForQuality,
   shadowQualityForPreset,
   RendererDiagnosticsMonitor,
@@ -28,7 +29,18 @@ import type { TrainingModuleId } from './systems/trainingSystem'
 import ErrorBoundary from './components/ErrorBoundary'
 import HUD from './components/HUD'
 import WebGPUFatalOverlay from './components/WebGPUFatalOverlay'
+import { qualityTier, resolveCanvasDpr } from './rendering/qualityTiers'
+import GpuTimingMonitor from './rendering/GpuTimingMonitor'
+import AdaptiveQualityDriver from './rendering/AdaptiveQualityDriver'
+import { useDevicePixelRatio } from './hooks/useDevicePixelRatio'
+import { getGpuTiming } from './rendering/gpuTiming'
+import { getFrameBudgetSnapshot } from './rendering/frameBudgetState'
+import { rigLightCount } from './scenes/lightRigs/rigLightPool'
+import type { QualityMode } from './store/gameStoreDomainTypes'
 import TrainingHUD from './components/TrainingHUD'
+
+/** Wait before re-probing after a device loss (driver resets take a moment). */
+const DEVICE_LOSS_REPROBE_DELAY_MS = 300
 
 const MainScene = lazy(() => import(/* webpackChunkName: "main-scene" */ './scenes/MainScene'))
 
@@ -62,6 +74,10 @@ export default function GameShell({
   const [probe, setProbe] = useState<WebgpuProbePublic | null>(null)
   const [probeOk, setProbeOk] = useState(false)
   const [factoryFailed, setFactoryFailed] = useState(false)
+  // Device-loss recovery: one in-place re-probe + Canvas remount per session.
+  const [recovering, setRecovering] = useState(false)
+  const [canvasEpoch, setCanvasEpoch] = useState(0)
+  const recoveryUsedRef = useRef(false)
   const [wireframeDebug, setWireframeDebug] = useState(() => {
     const params = new URLSearchParams(window.location.search)
     const raw = params.get('wireframe')
@@ -74,13 +90,21 @@ export default function GameShell({
   })
 
   const [screenshotMode] = useState(() => parseScreenshotMode())
+  const [tiledLighting] = useState(() => parseTiledLighting())
   const rendererRef = useRef<FiberRenderer | null>(null)
   const qualityPreset = useGameStore(state => state.qualityPreset)
+  const qualityMode = useGameStore(state => state.qualityMode)
+  const renderScale = useGameStore(state => state.renderScale)
   const shadowQuality = shadowQualityForPreset(qualityPreset)
+  const deviceDpr = useDevicePixelRatio()
+  const canvasDpr = resolveCanvasDpr(deviceDpr, qualityPreset, renderScale)
+  // MSAA is fixed when the renderer is created: it follows the player's ceiling
+  // ('auto' → high), never an adaptive step, and applies from the next Canvas mount.
+  const msaaSamples = qualityTier(qualityMode === 'auto' ? 'high' : qualityMode).msaaSamples
 
   const contextOptions = useMemo(
-    () => resolveContextOptions({ preserveDrawingBuffer: screenshotMode }),
-    [screenshotMode]
+    () => resolveContextOptions({ preserveDrawingBuffer: screenshotMode, antialias: msaaSamples > 0 }),
+    [screenshotMode, msaaSamples]
   )
 
   const shadowConfig = useMemo(
@@ -108,6 +132,8 @@ export default function GameShell({
             ...contextOptions,
             preference: 'webgpu',
             shadows: shadowQuality,
+            gpuTiming: true,
+            tiledLighting,
           })
         } catch (err) {
           const latest = getWebgpuProbe()
@@ -116,7 +142,7 @@ export default function GameShell({
           throw err
         }
       }),
-    [contextOptions, shadowQuality]
+    [contextOptions, shadowQuality, tiledLighting]
   )
 
   useEffect(() => {
@@ -143,16 +169,46 @@ export default function GameShell({
       }
     }
     // Device loss: the factory already disposed the renderer; unmount the dead Canvas.
-    const handleGpuFatal = () => {
-      rendererRef.current = null
-      setLiveRenderer(null)
+    // The first loss re-probes (new adapter + device) and remounts the Canvas in
+    // place, keeping the store; only a failed re-probe or a second loss shows the overlay.
+    let recoveryTimer: ReturnType<typeof setTimeout> | null = null
+    let disposed = false
+    const showFatal = () => {
+      setRecovering(false)
       setFactoryFailed(true)
       const latest = getWebgpuProbe()
       if (latest) setProbe(toWebgpuProbePublic(latest))
     }
+    const handleGpuFatal = () => {
+      rendererRef.current = null
+      setLiveRenderer(null)
+      if (recoveryUsedRef.current) {
+        showFatal()
+        return
+      }
+      recoveryUsedRef.current = true
+      setRecovering(true)
+      console.warn('🖥️ GPU device lost; re-probing once before giving up')
+      // A driver reset (TDR) can take a moment before an adapter is offered again.
+      recoveryTimer = setTimeout(() => {
+        void runWebgpuBootProbe().then((outcome) => {
+          if (disposed) return
+          if (!outcome.ok) {
+            showFatal()
+            return
+          }
+          setProbe(toWebgpuProbePublic(outcome))
+          setCanvasEpoch((epoch) => epoch + 1)
+          setRecovering(false)
+          console.log('🖥️ GPU recovered; Canvas remounted')
+        }, showFatal)
+      }, DEVICE_LOSS_REPROBE_DELAY_MS)
+    }
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('gpu-fatal', handleGpuFatal)
     return () => {
+      disposed = true
+      if (recoveryTimer) clearTimeout(recoveryTimer)
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('gpu-fatal', handleGpuFatal)
     }
@@ -169,6 +225,17 @@ export default function GameShell({
       removeShip?: (id: string) => void
       startFestival?: () => void
       installCurrentShipUpgrades?: () => number
+      rigAllShips?: () => number
+      clearShips?: () => void
+      setQualityMode?: (mode: QualityMode) => void
+      frameStats?: () => {
+        gpu: ReturnType<typeof getGpuTiming>
+        frame: ReturnType<typeof getFrameBudgetSnapshot>
+        rigLights: number
+        dpr: number
+        qualityPreset: string
+        renderScale: number
+      }
     } = {
       /** Poster/thumbnail. Same COPY_SRC readback the screenshot hook uses. */
       captureCanvasPng: () => capturePosterPng(rendererRef.current),
@@ -195,6 +262,35 @@ export default function GameShell({
         for (const point of ship.attachmentPoints) state.installUpgrade(ship.id, point.partName)
         return ship.attachmentPoints.length
       }
+      // Light-budget bench hooks (scripts/bench-rig-lights.mjs).
+      debug.rigAllShips = () => {
+        const state = useGameStore.getState()
+        let installed = 0
+        for (const ship of state.ships) {
+          for (const point of ship.attachmentPoints) {
+            state.installUpgrade(ship.id, point.partName)
+            installed += 1
+          }
+        }
+        return installed
+      }
+      debug.clearShips = () => {
+        const state = useGameStore.getState()
+        for (const ship of [...state.ships]) state.removeShip(ship.id)
+      }
+      debug.setQualityMode = (mode) => useGameStore.getState().setQualityMode(mode)
+      debug.frameStats = () => {
+        const state = useGameStore.getState()
+        const canvas = (rendererRef.current as { domElement?: HTMLCanvasElement } | null)?.domElement
+        return {
+          gpu: { ...getGpuTiming() },
+          frame: { ...getFrameBudgetSnapshot() },
+          rigLights: rigLightCount(),
+          dpr: canvas && canvas.clientWidth > 0 ? canvas.width / canvas.clientWidth : 0,
+          qualityPreset: state.qualityPreset,
+          renderScale: state.renderScale,
+        }
+      }
     }
     ;(window as unknown as { harborglowDebug?: typeof debug }).harborglowDebug = debug
     return () => {
@@ -205,13 +301,17 @@ export default function GameShell({
   if (!probeOk || factoryFailed) {
     return <WebGPUFatalOverlay probe={factoryFailed || probe?.ok === false ? probe : null} />
   }
+  if (recovering) {
+    return <WebGPUFatalOverlay probe={null} recovering />
+  }
 
   return (
     <ErrorBoundary>
       <Canvas
+        key={canvasEpoch}
         shadows={shadowConfig}
         camera={{ position: [0, 2.5, 4.5], fov: 60 }}
-        dpr={[1, 2]}
+        dpr={canvasDpr}
         gl={glFactory}
         style={{
           position: 'absolute',
@@ -238,6 +338,8 @@ export default function GameShell({
                 contextOptions={contextOptions}
               />
               <FrameBudgetMonitor />
+              <GpuTimingMonitor />
+              {!screenshotMode && <AdaptiveQualityDriver />}
               <WireframeDebug enabled={wireframeDebug} />
             </Physics>
           </KeyboardControls>

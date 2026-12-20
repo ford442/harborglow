@@ -213,6 +213,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
 
 - **Chunking**: 3D libraries bundled into vendor groups defined in `scripts/chunkGroups.mjs`; any new R3F-ecosystem dep must be added to `vendor-3d-core` (`viteChunkGroups.test.ts` and `check-chunk-cycles.mjs` enforce this — see AGENTS.md "Chunk groups and boot"); audio is in-tree (WASM in `public/wasm/`, no vendor chunk)
 - **LOD System**: `useLOD()` in `performanceSystem.tsx` reduces detail at distance
+- **Quality tiers**: every per-preset render budget (dpr cap, MSAA, shadows, post, SSR, particles, ocean FFT, rig light slots) lives in `src/rendering/qualityTiers.ts`; `qualityMode` ('auto' | preset) is the player's choice, and in 'auto' `AdaptiveQualityDriver` lowers resolution, then effects. Installed rigs share the fixed `RigLightPool` instead of owning point lights. See docs/RENDERER.md "Quality tiers" / "Rig lights"
 - **Lazy Loading**: `App.tsx` lazy-imports `GameShell.tsx`, which `lazy()`-loads MainScene
 - **Physics**: Rapier marked as lazy-load in Vite optimizeDeps (heavy binary)
 - **Bundle Analysis**: `npm run build:analyze` to visualize chunk composition

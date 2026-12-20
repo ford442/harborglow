@@ -4,6 +4,8 @@
 
 import { useState } from 'react'
 import Modal from './Modal'
+import { useGameStore } from '../../store/useGameStore'
+import type { QualityMode } from '../../store/gameStoreDomainTypes'
 import {
     settingsContainerStyle,
     settingGroupStyle,
@@ -25,7 +27,8 @@ interface SettingsModalProps {
 
 export default function SettingsModal({ onClose }: SettingsModalProps) {
     const [volume, setVolume] = useState(80)
-    const [quality, setQuality] = useState<'high' | 'medium' | 'low'>('high')
+    const quality = useGameStore((s) => s.qualityMode)
+    const setQuality = useGameStore((s) => s.setQualityMode)
     const [bloom, setBloom] = useState(true)
     
     return (
@@ -52,7 +55,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                 <div style={settingGroupStyle}>
                     <h3 style={settingGroupTitleStyle}>🎨 Graphics</h3>
                     <div style={qualityButtonsStyle}>
-                        {(['low', 'medium', 'high'] as const).map(q => (
+                        {(['auto', 'low', 'medium', 'high'] as const satisfies readonly QualityMode[]).map(q => (
                             <button
                                 key={q}
                                 style={{
@@ -61,11 +64,17 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                                     color: quality === q ? '#000' : '#fff',
                                 }}
                                 onClick={() => setQuality(q)}
+                                title={q === 'auto' ? 'Adapts resolution, then effects, to hold 60 fps' : undefined}
                             >
                                 {q.charAt(0).toUpperCase() + q.slice(1)}
                             </button>
                         ))}
                     </div>
+                    <p style={settingsNoteStyle}>
+                        {quality === 'auto'
+                            ? 'Auto lowers resolution first, then effects, to hold 60 fps.'
+                            : 'Fixed preset: quality never changes on its own.'}
+                    </p>
                     <label style={checkboxLabelStyle}>
                         <input
                             type="checkbox"

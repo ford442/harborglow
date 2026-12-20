@@ -26,6 +26,7 @@ import { economySystem } from '../../systems/economySystem';
 import { isCameraPresetId } from '../../types/CameraPreset';
 import { importLegacyAuthoredShows } from '../../systems/lightShows/userShows';
 import { isShipType } from '../gameStoreDomainTypes';
+import { isQualityPreset } from '../../rendering/qualityTiers';
 import { createDefaultDashboardFollow, createDefaultDashboardLayout, createDefaultDashboardViews, parseSavedDashboardFollow, parseSavedDashboardLayout } from '../../systems/dashboard/dashboardLayout';
 
 /**
@@ -59,7 +60,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             shipDockedStatus: {},
             weather: 'clear',
             weatherIntensity: 0.5,
-            qualityPreset: 'high',
+            // Graphics quality is a setting, not progress: New Game keeps it.
             dashboardPresets: DEFAULT_STORE_DASHBOARD_PRESETS,
             dashboardLayout: createDefaultDashboardLayout(),
             dashboardFollow: createDefaultDashboardFollow(),
@@ -162,7 +163,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 shipDockedStatus: saved.shipDockedStatus ?? {},
                 weather: saved.weather ?? 'clear',
                 weatherIntensity: saved.weatherIntensity ?? 0.5,
-                qualityPreset: saved.qualityPreset ?? 'high',
+                // Optional since save v4 (no version bump): absent or invalid → 'auto'.
+                ...qualityFromSave(saved.qualityMode),
                 dashboardPresets: {
                     crane: isCameraPresetId(saved.dashboardPresets?.crane) ? saved.dashboardPresets.crane : DEFAULT_STORE_DASHBOARD_PRESETS.crane,
                     hook: isCameraPresetId(saved.dashboardPresets?.hook) ? saved.dashboardPresets.hook : DEFAULT_STORE_DASHBOARD_PRESETS.hook,
@@ -246,3 +248,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         }
     },
 });
+
+function qualityFromSave(mode: unknown): Pick<GameState, 'qualityMode' | 'qualityPreset' | 'renderScale'> {
+    if (isQualityPreset(mode)) return { qualityMode: mode, qualityPreset: mode, renderScale: 1 }
+    return { qualityMode: 'auto', qualityPreset: 'high', renderScale: 1 }
+}

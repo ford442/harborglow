@@ -1,6 +1,7 @@
 export {
   createGameRenderer,
   resolveContextOptions,
+  parseTiledLighting,
   DEFAULT_CONTEXT_OPTIONS,
 } from './createRenderer';
 export type { GameRendererOptions } from './createRenderer';

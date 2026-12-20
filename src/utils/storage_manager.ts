@@ -20,6 +20,8 @@ export type GameState = {
   weatherIntensity?: number;
   // Rendering quality
   qualityPreset?: 'low' | 'medium' | 'high';
+  /** Player graphics choice ('auto' or a preset); optional since save v4. */
+  qualityMode?: 'auto' | 'low' | 'medium' | 'high';
   // Crane state
   twistlockEngaged?: boolean;
   craneHeight?: number;

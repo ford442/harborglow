@@ -5,13 +5,25 @@ import type { WebgpuProbePublic } from '../rendering/webgpuProbe'
 interface WebGPUFatalOverlayProps {
   /** Null while the boot probe is still running. */
   probe: WebgpuProbePublic | null
+  /** With a null probe: the GPU was lost and is being re-probed once. */
+  recovering?: boolean
 }
 
 /**
  * Blocking boot UI. Shown instead of the R3F canvas when WebGPU is missing
  * or the boot probe failed. There is no WebGL scene rescue this phase.
  */
-export default function WebGPUFatalOverlay({ probe }: WebGPUFatalOverlayProps) {
+export default function WebGPUFatalOverlay({ probe, recovering = false }: WebGPUFatalOverlayProps) {
+  if (!probe && recovering) {
+    return (
+      <div style={containerStyle} data-testid="webgpu-recovering">
+        <div style={contentStyle}>
+          <h1 style={titleStyle}>Reconnecting to the GPU</h1>
+          <p style={descriptionStyle}>The graphics device was reset. Restarting the renderer; your harbor is kept.</p>
+        </div>
+      </div>
+    )
+  }
   if (!probe) {
     return (
       <div style={containerStyle} data-testid="webgpu-boot-checking">

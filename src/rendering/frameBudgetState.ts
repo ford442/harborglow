@@ -18,6 +18,10 @@ export interface FrameBudgetSnapshot {
   commitsPerSec: Record<string, number>
   /** GPU particle ring capacity currently mounted (0 = engine off). */
   particles: number
+  /** GPU time per frame from timestamp queries (render + compute, smoothed); null when unavailable. */
+  gpuMs: number | null
+  gpuRenderMs: number | null
+  gpuComputeMs: number | null
 }
 
 const empty: FrameBudgetSnapshot = {
@@ -31,6 +35,9 @@ const empty: FrameBudgetSnapshot = {
   gcPerSec: 0,
   commitsPerSec: {},
   particles: 0,
+  gpuMs: null,
+  gpuRenderMs: null,
+  gpuComputeMs: null,
 }
 
 let snapshot: FrameBudgetSnapshot = { ...empty }

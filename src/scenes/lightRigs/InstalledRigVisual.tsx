@@ -2,7 +2,7 @@
 // INSTALLED RIG VISUAL — physical housing for attachment-point light rigs
 // =============================================================================
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { RigType } from '../../systems/attachmentSystem'
@@ -14,6 +14,15 @@ import {
   type RigMusicState,
 } from './rigPolish'
 import { RigFlareAnchor, RigHousingShell, RigMicroGlint } from './RigPolishComponents'
+import { removeRigLight, submitRigLight } from './rigLightPool'
+
+const lightWorldPos = new THREE.Vector3()
+
+/** True when the object and every ancestor are visible (a sailed-away ship is hidden). */
+function isShown(object: THREE.Object3D): boolean {
+  for (let o: THREE.Object3D | null = object; o; o = o.parent) if (!o.visible) return false
+  return true
+}
 
 interface InstalledRigVisualProps {
   rigType: RigType
@@ -48,7 +57,8 @@ export function InstalledRigVisual({
 }: InstalledRigVisualProps) {
   const powerRef = useRef(1)
   const lensRef = useRef<THREE.MeshStandardMaterial>(null)
-  const lightRef = useRef<THREE.PointLight>(null)
+  // Where this rig's light sits; the light itself comes from RigLightPool.
+  const lightAnchorRef = useRef<THREE.Group>(null)
   const musicStateRef = useRef<RigMusicState>({ afterglow: 0, prevBeat: false })
   const colorRef = useRef(new THREE.Color())
   const cueColorRef = useRef(new THREE.Color())
@@ -56,6 +66,8 @@ export function InstalledRigVisual({
   const housing = HOUSING[rigType]
   const flareId = `rig-${shipId}-${partName}`
   const rigGroup = rigGroupForAttachmentPoint(partName)
+
+  useEffect(() => () => removeRigLight(flareId), [flareId])
 
   useFrame((_, delta) => {
     const cue = lightingSystem.getRigGroupState(shipId, rigGroup)
@@ -78,9 +90,10 @@ export function InstalledRigVisual({
       lensRef.current.emissive.copy(c)
       lensRef.current.emissiveIntensity = drive.emissive * (0.85 + seed * 0.25)
     }
-    if (lightRef.current) {
-      lightRef.current.color.copy(c)
-      lightRef.current.intensity = baseIntensity * drive.light
+    const anchor = lightAnchorRef.current
+    if (anchor) {
+      anchor.getWorldPosition(lightWorldPos)
+      submitRigLight(flareId, lightWorldPos, c, isShown(anchor) ? baseIntensity * drive.light : 0)
     }
   })
 
@@ -128,7 +141,7 @@ export function InstalledRigVisual({
         </group>
       )}
 
-      <pointLight ref={lightRef} color={shipColor} intensity={baseIntensity} distance={14} decay={2} position={[0, 0.2, 0.15]} />
+      <group ref={lightAnchorRef} position={[0, 0.2, 0.15]} />
 
       <mesh position={[0, 0.15, 0]}>
         <sphereGeometry args={[0.32 + seed * 0.08, 12, 12]} />

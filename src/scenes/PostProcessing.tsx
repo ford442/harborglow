@@ -18,6 +18,7 @@ import { applyGodRays, createGodRaysUniforms, type GodRaysUniforms } from '../sh
 import { applyColorGrade, createColorGradeUniforms, type ColorGradeLut, type ColorGradeUniforms } from '../shaders/colorGradeTsl'
 import { tsl } from '../shaders/tslCast'
 import { wallClockMs } from '../utils/fx'
+import { qualityTier } from '../rendering/qualityTiers'
 
 interface PostProcessingProps {
   enabled?: boolean
@@ -63,12 +64,6 @@ const QUALITY_CONFIGS = {
   },
 }
 
-const GOD_RAYS_SAMPLES: Record<keyof typeof QUALITY_CONFIGS, number> = {
-  low: 0,
-  medium: 32,
-  high: 64,
-  cinema: 64,
-}
 
 const COLOR_LUTS = {
   dawn: {
@@ -145,6 +140,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
   const spectatorState = useGameStore((state) => state.spectatorState)
 
   const config = QUALITY_CONFIGS[qualityPreset]
+  const tier = qualityTier(qualityPreset)
   const cinematicTargetShip = spectatorState.targetShipId
     ? ships.find((s) => s.id === spectatorState.targetShipId)
     : undefined
@@ -183,7 +179,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
   const ssrCapable =
     diag.activeBackend === 'webgpu' &&
     diag.capabilities?.computeShaders === true &&
-    (qualityPreset === 'high')
+    tier.ssr
 
   const {
     'SSR Enabled': ssrEnabledLeva,
@@ -227,7 +223,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
   }, [gl])
 
   useEffect(() => {
-    if (!enabled || qualityPreset === 'low') {
+    if (!enabled || !tier.postProcessing) {
       pipelineRef.current = null
       ssrLiveRef.current = false
       updateRendererDiagnostics({ supportsSSR: false })
@@ -243,7 +239,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
     const canSsr =
       getRendererDiagnostics().activeBackend === 'webgpu' &&
       getRendererDiagnostics().capabilities?.computeShaders === true &&
-      (qualityPreset === 'high')
+      tier.ssr
 
     if (canSsr) {
       scenePass.setMRT(
@@ -308,7 +304,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
       godRaysRef.current = null
       scenePassRef.current = null
     }
-  }, [enabled, qualityPreset, gl, scene, camera, config.bloom.intensity, config.bloom.radius, config.bloom.threshold, config.vignette, config.chromaticAberration, config.filmGrain, getTimeLUT])
+  }, [enabled, qualityPreset, tier, gl, scene, camera, config.bloom.intensity, config.bloom.radius, config.bloom.threshold, config.vignette, config.chromaticAberration, config.filmGrain, getTimeLUT])
 
   useEffect(() => {
     const passNode = scenePassRef.current
@@ -355,7 +351,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
 
     const godU = godRaysRef.current
     if (godU) {
-      const qualitySamples = GOD_RAYS_SAMPLES[qualityPreset]
+      const qualitySamples = tier.godRaysSamples
       const passEnabled = qualitySamples > 0 && godRaysEnabled
       if (!passEnabled) {
         godU.uEnabled.value = 0
@@ -420,7 +416,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
       grade.uVignette.value = config.vignette + (spectatorState.isActive ? 0.1 : 0)
     }
 
-    if (pipeline && qualityPreset !== 'low') {
+    if (pipeline && tier.postProcessing) {
       pipeline.render()
     }
 
@@ -430,7 +426,7 @@ export default function PostProcessing({ enabled = true, audioData }: PostProces
       colorTexture: scenePassRef.current?.getTexture?.('output') ?? null,
       dofEnabled: config.dof,
     })
-  }, enabled && qualityPreset !== 'low' ? 1 : 0)
+  }, enabled && tier.postProcessing ? 1 : 0)
 
   return null
 }

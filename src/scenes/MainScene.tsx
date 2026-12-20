@@ -43,7 +43,7 @@ import { fxRandom } from '../utils/fx'
 const PostProcessing = lazy(() => import('./PostProcessing'))
 const GpuParticleLayer = lazy(() => import('./particles/GpuParticleLayer'))
 import LightFlareSystem from './LightFlareSystem'
-import { TankerFlareHeat } from './lightRigs'
+import { RigLightPool, TankerFlareHeat } from './lightRigs'
 import WildlifeRenderer from './Wildlife'
 import AmbientMarineLife from './AmbientMarineLife'
 import SeaEvents from './SeaEvents'
@@ -563,6 +563,8 @@ export default function MainScene({ harborTheme = 'industrial' }: MainSceneProps
             <GlobalIllumination enabled={true} quality="high" />
             <AudioReactiveLightShow enabled={true} />
             <TankerFlareHeat />
+            {/* Fixed point-light pool shared by every installed rig (installs change data, not lights) */}
+            <RigLightPool />
             <HolographicElements />
             <EnhancedWeather enabled={true} />
             <LightFlareSystem />

@@ -51,6 +51,8 @@ export type HarborEventType =
 export type WildlifeType = 'humpback_whale' | 'great_white_shark' | 'bottlenose_dolphin' | 'bioluminescent_plankton'
 export type Season = 'spring' | 'summer' | 'fall' | 'winter'
 export type QualityPreset = 'low' | 'medium' | 'high'
+/** The player's graphics choice: a fixed preset, or 'auto' (adaptive below `high`). */
+export type QualityMode = 'auto' | QualityPreset
 export type HarborType = 'norway' | 'singapore' | 'dubai' | 'rotterdam' | 'yokohama' | 'longbeach' | 'santos'
 
 // -------------------------------------------------------------------------

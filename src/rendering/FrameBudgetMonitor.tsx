@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { WebGLRenderer } from 'three'
 import { getGpuChoresBreadcrumb } from './gpuChores'
+import { getGpuTiming } from './gpuTiming'
 import {
   createHeapChurnTracker,
   getCommitCounts,
@@ -103,6 +104,11 @@ export default function FrameBudgetMonitor() {
         ? `  luma ${meters.mean.toFixed(2)}/${meters.max.toFixed(2)}`
         : ''
 
+    const gpu = getGpuTiming()
+    const gpuLine = gpu.available
+      ? `gpu ${gpu.smoothedMs.toFixed(2)}ms (render ${gpu.renderMs.toFixed(2)} + compute ${gpu.computeMs.toFixed(2)})`
+      : 'gpu n/a (no timestamp-query)'
+
     updateFrameBudgetSnapshot({
       frameMs: avgMs,
       frameMsP95: p95Ms,
@@ -114,10 +120,14 @@ export default function FrameBudgetMonitor() {
       gcPerSec,
       commitsPerSec,
       particles,
+      gpuMs: gpu.available ? gpu.smoothedMs : null,
+      gpuRenderMs: gpu.available ? gpu.renderMs : null,
+      gpuComputeMs: gpu.available ? gpu.computeMs : null,
     })
 
     overlayRef.current.textContent =
       `frame ${avgMs.toFixed(1)}ms (p95 ${p95Ms.toFixed(1)}ms, peak ${maxMs.toFixed(1)}ms)\n` +
+      `${gpuLine}\n` +
       `particles ${particles > 0 ? particles.toLocaleString('en-US') : 'off'}\n` +
       `draws ${calls}  tris ${triangles}\n` +
       `heap Δ ${heapDeltaMb >= 0 ? '+' : ''}${heapDeltaMb.toFixed(2)} MB  alloc ${allocMbPerSec.toFixed(2)} MB/s  gc ${gcPerSec.toFixed(1)}/s\n` +

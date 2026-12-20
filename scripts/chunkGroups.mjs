@@ -29,10 +29,12 @@ export const codeSplittingGroups = [
         test: /three\.webgpu|Three\.WebGPU|three\.tsl|Three\.TSL|node_modules[\\/]three[\\/]src[\\/]nodes[\\/]/,
         priority: 50,
     },
-    // TSL display addons (bloom/ssr) outrank core so they land here.
+    // TSL display addons (bloom/ssr) and the TiledLighting addon (which
+    // imports three/webgpu + a TSL node) outrank core so they land here;
+    // in vendor-3d-core they would make core import webgpu/post back (a cycle).
     {
         name: 'vendor-3d-post',
-        test: /examples[\\/]jsm[\\/]tsl[\\/]|addons[\\/]tsl[\\/]/,
+        test: /examples[\\/]jsm[\\/](tsl|lighting)[\\/]|addons[\\/](tsl|lighting)[\\/]/,
         priority: 40,
     },
     // The R3F ecosystem's transitive deps MUST be grouped here with

@@ -80,6 +80,8 @@ export type EnvironmentSlice = Pick<
     | 'setEnableMarineLife'
     | 'setWeather'
     | 'setQualityPreset'
+    | 'setQualityMode'
+    | 'applyAdaptiveQuality'
     | 'addWildlife'
     | 'removeWildlife'
     | 'updateWildlife'

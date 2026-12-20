@@ -23,9 +23,9 @@ Failed probe → [`WebGPUFatalOverlay`](../src/components/WebGPUFatalOverlay.tsx
 
 1. Republish the probe as `ok: false`, `reason: 'device-lost'`, `device: null`, `deviceLostMessage`
 2. Notify `onWebgpuDeviceLost` listeners — `createGameRenderer` sets `_isDeviceLost`, stops the animation loop and `dispose()`s the renderer (R3F's unmount never calls `gl.dispose()`)
-3. Dispatch `gpu-fatal` — `GameShell` unmounts `<Canvas>` and shows the overlay ("GPU device lost") with a Reload button
+3. Dispatch `gpu-fatal` — `GameShell` unmounts `<Canvas>`
 
-No in-place remount this phase: gpu-chores and the GPU ocean adopt the device, and a fresh page load is the only recovery that is guaranteed not to leave one of them holding the dead device. Zustand state survives in the save.
+**Recovery (once per session).** On the first `gpu-fatal`, `GameShell` shows "Reconnecting to the GPU" (`data-testid="webgpu-recovering"`), waits 300 ms (driver resets take a moment), re-runs `runWebgpuBootProbe()` and, if it succeeds, remounts `<Canvas>` with a new `key`. The factory then builds a renderer on the new device; gpu-chores (`session.attach(gl)` on PostProcessing mount), the GPU ocean (`OceanFFTCompute`, per Water instance) and the particle layer all adopt the device on mount, so none of them keeps the dead one. Zustand state is untouched. A failed re-probe or a second loss shows the overlay ("GPU device lost") with a Reload button.
 
 **Test double:** in screenshot mode, `window.harborglowDebug.forceDeviceLost()` calls `reportWebgpuDeviceLost({ reason: 'unknown' })` — the exact path a real loss takes, without destroying the device (a real `device.destroy()` reports `'destroyed'`, which is deliberately ignored). Unit coverage: `src/rendering/__tests__/webgpuProbe.test.ts`.
 
@@ -109,7 +109,9 @@ Three's `WebGPURenderer` does not currently support or exposes a different API f
 | `antialias` | Honoured |
 | `alpha` | Honoured → swapchain `alphaMode` (`false` → `opaque`) |
 | `preserveDrawingBuffer` | Ignored (use `readScreenshotPixelsAsync`) |
-| `logarithmicDepthBuffer` | Ignored |
+| `logarithmicDepthBuffer` | Honoured (passed through since the quality-tier work; default off) |
+| `trackTimestamp` | Honoured when the probe was granted `timestamp-query` (`gpuTiming: true`) |
+| `samples` | Only 0 or 4: r183 computes `samples \|\| antialias ? 4 : 0`; we drive MSAA through `antialias` |
 | `stencil` | Ignored |
 | `premultipliedAlpha` | Not read by Three; `resolveContextOptions` reports it as derived from `alpha` |
 
@@ -184,15 +186,76 @@ Headless Chromium + SwiftShader typically has **no WebGPU**. This phase:
 - Harbor overview / wireframe pixel snapshots are **skipped** by decision — [ADR 0002](./adr/0002-harbor-visual-review-without-gpu-ci.md): human visual review is mandatory on `src/scenes/**` until a WebGPU runner lands
 - Do not pin `?renderer=webgl` to “still look like a harbor”
 
+## Quality tiers
+
+[`src/rendering/qualityTiers.ts`](../src/rendering/qualityTiers.ts) is the one table from preset to every render budget: dpr cap, MSAA, shadow type, post pipeline (bloom + god rays + grade), SSR, god-ray samples, particle and laser budgets, ocean FFT size, water segments, rig light slots. `PARTICLE_BUDGET`, `LASER_BUDGET`, `OCEAN_FFT_SIZE_BY_QUALITY`, `shadowQualityForPreset`, PostProcessing and Water read it; add a new per-preset number there, not as another `Record<QualityPreset, …>`.
+
+| | low | medium | high |
+|---|---|---|---|
+| dpr cap | 1 | 1.5 | 2 |
+| MSAA | 0 | 4 | 4 |
+| shadows | basic | pcf | soft |
+| post (bloom/rays/grade) | off | on | on |
+| SSR | off | off | on |
+| particles | 30k | 100k | 250k |
+| ocean FFT | Gerstner | Gerstner | 128² |
+| rig light slots | 4 | 8 | 16 |
+
+Canvas dpr = `min(devicePixelRatio, tier.dprCap) × renderScale` (`resolveCanvasDpr`), re-read when the window moves to another display. MSAA is fixed when the renderer is created, so it follows the player's choice (auto → high) and applies from the next Canvas mount, never from an adaptive step.
+
+### Quality mode and adaptive quality
+
+The store keeps two fields: `qualityMode` (the player's choice: `auto`, `low`, `medium`, `high`; persisted in the save, survives New Game) and `qualityPreset` (what everything renders at). Settings → Graphics sets the mode.
+
+- An explicit preset pins `qualityPreset` and `renderScale = 1`. `applyAdaptiveQuality` is a no-op, so nothing overrides it.
+- `auto` starts at `high`. [`AdaptiveQualityDriver`](../src/rendering/AdaptiveQualityDriver.tsx) feeds wall frame time and GPU time into [`AdaptiveQualityController`](../src/rendering/adaptiveQuality.ts), which walks the ladder `high@1 → high@0.85 → high@0.7 → medium@0.7 → low@0.7 → low@0.5`: resolution first, then effects.
+- Down: smoothed load above 1.12 × 16.7 ms for 2 s. If GPU time shows the frame is CPU-bound (< 0.55 × budget), it holds instead: fewer pixels would not help.
+- Up: GPU time under 0.7 × budget for 4 s. Without timestamp queries, wall time cannot show headroom (vsync), so it probes up after 20 s of steady frames and doubles that wait (up to 8×) whenever a probe is undone within 8 s.
+- 3 s cooldown after every change and at start (shader compiles hitch); samples over 250 ms (tab hidden, debugger) are ignored.
+- Not mounted in screenshot mode: visual specs need a fixed tier.
+
+Tests: `src/rendering/__tests__/adaptiveQuality.test.ts`, `qualityTiers.test.ts`, `src/store/__tests__/persistence.test.ts` ("graphics quality mode").
+
+## GPU timing
+
+`createGameRenderer({ gpuTiming: true })` sets `trackTimestamp` when the probe was granted `timestamp-query`. [`GpuTimingMonitor`](../src/rendering/GpuTimingMonitor.tsx) then resolves the render and compute query pools every frame (one resolve in flight; Three's pool overflows and warns if nobody resolves) into [`gpuTiming.ts`](../src/rendering/gpuTiming.ts): last render ms, last compute ms and a smoothed total. FrameBudgetMonitor shows a `gpu` line and puts `gpuMs` / `gpuRenderMs` / `gpuComputeMs` in its snapshot. Values lag one or two frames (async buffer map). Chrome quantises timestamps to 100 µs unless started with unsafe WebGPU features.
+
+## Rig lights
+
+Each installed rig used to mount its own `<pointLight>`. In the WebGPU renderer the light list is part of every lit material's cache key, so each install (and each ship sailing out of view, which hides its lights) changed the light set and recompiled materials, and forward shading cost grew with every rig.
+
+Now a rig only submits its light each frame (`submitRigLight` in [`rigLightPool.ts`](../src/scenes/lightRigs/rigLightPool.ts): world position, cue-tinted colour, music-driven intensity; 0 when its ship is hidden). [`RigLightPool`](../src/scenes/lightRigs/RigLightPool.tsx) owns a fixed set of point lights (capacity = the player's tier's `maxDynamicLights`, auto → 16) and gives the lit slots (the current tier's count) to the strongest rigs near the camera. A rig that keeps its light keeps its slot; held rigs get a 1.3× score bonus so near-ties do not swap every frame; a slot that changes rig fades in over ~80 ms. Unused slots sit at intensity 0. Installing a rig changes data, never the light count. Adaptive steps change only how many slots are lit.
+
+### Measuring (needs the reference GPU)
+
+```bash
+npm run build && npm run preview -- --port 4173
+npm run bench:lights -- --url http://localhost:4173/ --quality high
+npm run bench:lights -- --url http://localhost:4173/ --quality high --lighting tiled
+```
+
+[`scripts/bench-rig-lights.mjs`](../scripts/bench-rig-lights.mjs) spawns 1 and then 3 fully rigged ships (3 also starts the festival) and prints mean/p95 GPU ms (timestamp queries) and wall frame ms per scenario. Software adapters (SwiftShader) are not a baseline. Record the numbers here.
+
+| Scenario | Lighting | GPU ms mean / p95 | Frame ms mean / p95 |
+|---|---|---|---|
+| 1 ship rigged, high | forward pool | _not yet measured_ | |
+| 3 ships rigged + festival, high | forward pool | _not yet measured_ | |
+| 3 ships rigged + festival, high | tiled | _not yet measured_ | |
+
+`?lighting=tiled` swaps in three's `TiledLighting` (`three/addons/lighting/TiledLighting.js`, r183): a compute pass bins point lights into 32 px screen tiles (at most 8 lights per tile) and lit materials read only their tile's lights. It is an evaluation flag only: it handles point lights only (spot/directional/hemisphere stay on the forward path), sizes its tile grid from the drawing buffer, so the off-screen dashboard and reflection passes need checking, and costs one compute dispatch per rendered view. Make it the default only if the bench shows a win with the ~40 hand-placed scene point lights plus the pool.
+
 ## Related Files
 
 - `src/rendering/webgpuProbe.ts`, `createRenderer.ts`, `canvasSurface.ts`, `canvasReadback.ts`, `gpuChores/`
+- `src/rendering/qualityTiers.ts`, `adaptiveQuality.ts`, `AdaptiveQualityDriver.tsx`, `gpuTiming.ts`, `GpuTimingMonitor.tsx`
+- `src/scenes/lightRigs/rigLightPool.ts`, `RigLightPool.tsx`, `scripts/bench-rig-lights.mjs`
 - `src/components/WebGPUFatalOverlay.tsx`
 - `src/GameShell.tsx`
 - `e2e/webgpu-probe.spec.ts`
 
 ---
 
-Last updated: 2026-09 (canvas surface COPY_SRC + opaque, screenshot readback, device-lost disposal; ADR 0002).
-Previously: 2026-08 (WebGPU-required boot probe #194; gpu-chores one-device #193).
+Last updated: 2026-12 (quality tiers, adaptive quality, GPU timing, rig light pool, one-shot device-loss recovery).
+Previously: 2026-09 (canvas surface COPY_SRC + opaque, screenshot readback, device-lost disposal; ADR 0002).
+Earlier: 2026-08 (WebGPU-required boot probe #194; gpu-chores one-device #193).
 WebGL/R3F fallback deferred.

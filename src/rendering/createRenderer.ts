@@ -21,6 +21,23 @@ export interface GameRendererOptions extends RendererDefaultsOptions {
   stencil?: boolean;
   depth?: boolean;
   logarithmicDepthBuffer?: boolean;
+  /**
+   * Turn on Three's GPU timestamp queries (`trackTimestamp`) when the probed
+   * device was granted `timestamp-query`. Someone must then resolve them every
+   * frame (`GpuTimingMonitor`), or Three's query pool overflows and warns.
+   */
+  gpuTiming?: boolean;
+  /**
+   * Evaluation only (`?lighting=tiled`): swap in three's TiledLighting, which
+   * culls point lights per screen tile in a compute pass instead of looping
+   * every light in every lit fragment. See docs/RENDERER.md "Rig lights".
+   */
+  tiledLighting?: boolean;
+}
+
+/** `?lighting=tiled` opts into the TiledLighting evaluation path. */
+export function parseTiledLighting(search = typeof window === 'undefined' ? '' : window.location.search): boolean {
+  return new URLSearchParams(search).get('lighting') === 'tiled';
 }
 
 /** Context defaults. See the option matrix in `docs/RENDERER.md` for per-backend support. */
@@ -106,6 +123,9 @@ export async function createGameRenderer(
     );
   }
 
+  const trackTimestamp =
+    options.gpuTiming === true && (probe.grantedFeatures?.includes('timestamp-query') ?? false);
+
   const { WebGPURenderer } = await import('three/webgpu');
   const renderer = new WebGPURenderer({
     canvas,
@@ -113,6 +133,8 @@ export async function createGameRenderer(
     alpha: ctx.alpha,
     depth: ctx.depth,
     stencil: ctx.stencil,
+    logarithmicDepthBuffer: ctx.logarithmicDepthBuffer,
+    trackTimestamp,
     forceWebGL: false,
     device: probe.device as never,
   });
@@ -143,6 +165,12 @@ export async function createGameRenderer(
     unsubscribe();
     disposeLostRenderer(disposable);
   });
+
+  if (options.tiledLighting) {
+    const { TiledLighting } = await import('three/addons/lighting/TiledLighting.js');
+    renderer.lighting = new TiledLighting();
+    console.log('🖥️ TiledLighting enabled (evaluation)');
+  }
 
   configureRendererDefaults(renderer, defaults);
   return renderer;
