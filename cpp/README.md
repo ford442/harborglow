@@ -27,10 +27,13 @@ math from the main TypeScript game loop.
 | `dsp_audio_engine_*` | Fixed-voice real-time synth/effect engine |
 | `malloc` / `free` | Heap allocators for batch buffer passing from JS |
 
-The TypeScript binding (`src/systems/wasmDSP.ts`) probes WASM SIMD with
+The TypeScript binding is the `wasmDSP` facade in `src/systems/wasmDSP.ts`,
+backed by `src/systems/dsp/`: `loader.ts` probes WASM SIMD with
 `WebAssembly.validate`, then loads `harborglow_dsp_simd.wasm` or the scalar
-`harborglow_dsp.wasm` via raw `WebAssembly.instantiate`. It falls back to
-pure JS (including a matching FFT) when WASM is unavailable.
+`harborglow_dsp.wasm` via raw `WebAssembly.instantiate`; `math.ts`,
+`convolver.ts` and `ocean.ts` hold the heap marshalling and the pure-JS
+fallbacks (including a matching FFT) used when WASM is unavailable;
+`types.ts` mirrors the export signatures.
 
 Export names are parsed from the public headers by
 `scripts/wasm-exports.mjs`. `check:wasm` fails if the headers, Makefile
@@ -176,8 +179,10 @@ selected without blocking game startup.
 1. Declare in the appropriate header (`harborglow_dsp.h`,
    `harborglow_audio_engine.h`, or `dsp_ring_buffer.h`) with `extern "C"`.
 2. Implement with `DSP_EXPORT` / `AUDIO_EXPORT`.
-3. Add the TypeScript binding in `src/systems/wasmDSP.ts` if it is part of
-   the JS reactor API (keep the `required` array in `bindInstance` in sync —
+3. Add the TypeScript binding if it is part of the JS reactor API: the
+   signature in `src/systems/dsp/types.ts`, the marshalling + JS fallback in
+   the matching `src/systems/dsp/` module, and a facade method in
+   `src/systems/wasmDSP.ts` (keep its top-level `required` array in sync —
    `scripts/wasm-exports.mjs --check` enforces this).
 4. Re-run `npm run build:wasm`, `npm run check:wasm`, `make -C cpp test`,
    and commit the updated `.wasm` files plus `manifest.json`.
