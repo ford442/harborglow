@@ -1,40 +1,44 @@
 import type { Ship, ShipType } from '../../store/useGameStore'
 import type { SpectatorCameraConfig } from './types'
 
+export const SPECTATOR_LABELS: Record<ShipType, string> = {
+    cruise: 'Ocean Symphony',
+    container: 'Neon Stack',
+    tanker: 'Flame Runner',
+    bulk: 'Iron Mountain',
+    lng: 'Cryo Titan',
+    roro: 'Vehicle Voyager',
+    research: 'Deep Discoverer',
+    droneship: 'Of Course I Still Love You',
+    ferry: 'Harbour Light',
+    trawler: 'Saltwater',
+    horizon: 'Meridian',
+    fireboat: 'Harbor Guardian',
+    icebreaker: 'Polar Steel',
+}
+
+export const SPECTATOR_COLORS: Record<ShipType, string> = {
+    cruise: '#ff6b9d',
+    container: '#00d4aa',
+    tanker: '#ff9500',
+    bulk: '#8b4513',
+    lng: '#00ffff',
+    roro: '#ff6b35',
+    research: '#4169e1',
+    droneship: '#ffffff',
+    ferry: '#00cc88',
+    trawler: '#cc8833',
+    horizon: '#3388cc',
+    fireboat: '#ff4422',
+    icebreaker: '#c41e3a',
+}
+
 export function SpectatorOverlay({ ship, remainingTime }: { ship?: Ship; remainingTime: number }) {
     if (!ship) return null
 
-    const labels: Record<ShipType, string> = {
-        cruise: 'Ocean Symphony',
-        container: 'Neon Stack',
-        tanker: 'Flame Runner',
-        bulk: 'Iron Mountain',
-        lng: 'Cryo Titan',
-        roro: 'Vehicle Voyager',
-        research: 'Deep Discoverer',
-        droneship: 'Of Course I Still Love You',
-        ferry: 'Harbour Light',
-        trawler: 'Saltwater',
-        horizon: 'Meridian',
-        fireboat: 'Harbor Guardian',
-        icebreaker: 'Polar Steel',
-    }
+    const labels = SPECTATOR_LABELS
 
-    const colors: Record<ShipType, string> = {
-        cruise: '#ff6b9d',
-        container: '#00d4aa',
-        tanker: '#ff9500',
-        bulk: '#8b4513',
-        lng: '#00ffff',
-        roro: '#ff6b35',
-        research: '#4169e1',
-        droneship: '#ffffff',
-        ferry: '#00cc88',
-        trawler: '#cc8833',
-        horizon: '#3388cc',
-        fireboat: '#ff4422',
-        icebreaker: '#c41e3a',
-    }
+    const colors = SPECTATOR_COLORS
 
     return (
         <>

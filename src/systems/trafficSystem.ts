@@ -53,7 +53,7 @@ export interface PortSchedule {
 // CONSTANTS
 // =============================================================================
 
-const TRAFFIC_CONFIG = {
+export const TRAFFIC_CONFIG = {
     // Arrival rates by time of day (ships per hour)
     rushHourMultiplier: 2.0,
     nightReduction: 0.4,
@@ -109,22 +109,63 @@ const SCHEDULE_PREFERENCES: Record<DayPhase, ShipType[]> = {
 // UTILITY FUNCTIONS
 // =============================================================================
 
+export const TRAFFIC_NAME_PREFIXES: Record<ShipType, string[]> = {
+    cruise: ['Pacific', 'Golden', 'Star', 'Majestic', 'Royal'],
+    container: ['MSC', 'Maersk', 'Ever', 'COSCO', 'Hapag'],
+    tanker: ['Oil', 'Petro', 'Marine', 'Atlantic', 'Global'],
+    bulk: ['Iron', 'Coal', 'Grain', 'Mineral', 'Bulk'],
+    lng: ['Gas', 'LNG', 'Cryo', 'Arctic', 'Energy'],
+    roro: ['Auto', 'Wheel', 'Drive', 'Ferry', 'Carrier'],
+    research: ['Research', 'Survey', 'Ocean', 'Marine', 'Polar'],
+    droneship: ['SpaceX', 'Blue', 'Rocket', 'Launch', 'Orbit'],
+    ferry: ['Island', 'Harbour', 'Bay', 'Channel', 'Coastal'],
+    trawler: ['North', 'Silver', 'Iron', 'Cold', 'Deep'],
+    horizon: ['Horizon', 'Abyss', 'Deep', 'Ocean', 'Trench'],
+    fireboat: ['Rescue', 'Guardian', 'Shield', 'Alert', 'Spray'],
+    icebreaker: ['Arctic', 'Polar', 'Northern', 'Frost', 'Vaygach']
+}
+
+export const TRAFFIC_PORTS: Record<ShipType, string[]> = {
+    cruise: ['Vancouver', 'Seattle', 'Los Angeles', 'Mexico', 'Alaska'],
+    container: ['Shanghai', 'Singapore', 'Busan', 'Tokyo', 'Long Beach'],
+    tanker: ['Valdez', 'Houston', 'Rotterdam', 'Singapore', 'Vladivostok'],
+    bulk: ['Port Hedland', 'Santos', 'Cape Town', 'Qingdao', 'Norfolk'],
+    lng: ['Qatar', 'Australia', 'Malaysia', 'Nigeria', 'Norway'],
+    roro: ['Japan', 'Korea', 'Germany', 'Belgium', 'California'],
+    research: ['Scripps', 'Woods Hole', 'Monterey', 'Hawaii', 'Antarctica'],
+    droneship: ['Cape Canaveral', 'Vandenberg', 'Kennedy', 'Canaveral', 'Kwajalein'],
+    ferry: ['Victoria', 'Vancouver Island', 'Nanaimo', 'Horseshoe Bay', 'Swartz Bay'],
+    trawler: ['Juneau', 'Kodiak', 'Dutch Harbor', 'Sitka', 'Ketchikan'],
+    horizon: ['Woods Hole', 'Scripps', 'Monterey Bay', 'Hawaii', 'South Pacific'],
+    fireboat: ['Harbor Station', 'Fire Dock', 'Emergency Pier', 'Rescue Berth', 'Port Authority'],
+    icebreaker: ['Murmansk', 'Sabetta', 'Dudinka', 'Pevek', 'Dikson']
+}
+
+export const TRAFFIC_CARGOS: Record<ShipType, string[]> = {
+    cruise: ['Tourists', 'Cruise Passengers', 'Expedition'],
+    container: ['Electronics', 'Automotive', 'Consumer Goods', 'Machinery'],
+    tanker: ['Crude Oil', 'Refined Products', 'Chemicals'],
+    bulk: ['Iron Ore', 'Coal', 'Grain', 'Bauxite'],
+    lng: ['Liquefied Natural Gas', 'LNG'],
+    roro: ['Vehicles', 'Heavy Equipment', 'Trailers'],
+    research: ['Scientific Equipment', 'Research Team', 'Samples'],
+    droneship: ['Rocket Booster', 'Fairing Recovery', 'Satellite'],
+    ferry: ['Passengers', 'Vehicles', 'Day Tourists'],
+    trawler: ['Salmon', 'Halibut', 'Crab', 'Pollock'],
+    horizon: ['Scientific Equipment', 'Research Team', 'Core Samples', 'ROV Systems'],
+    fireboat: ['Emergency Crew', 'Fire Suppression Gear', 'Rescue Equipment', 'Foam Supply'],
+    icebreaker: ['Ice Escort', 'Convoy Lead', 'Channel Breaking', 'NSR Escort']
+}
+
+export const TRAFFIC_REPUTATION_VALUE: Record<ShipType, number> = {
+    cruise: 15, container: 10, tanker: 12, bulk: 8,
+    lng: 14, roro: 8, research: 20, droneship: 25,
+    ferry: 8, trawler: 6, horizon: 18, fireboat: 22,
+    icebreaker: 24
+}
+
 function generateShipName(type: ShipType): string {
-    const prefixes: Record<ShipType, string[]> = {
-        cruise: ['Pacific', 'Golden', 'Star', 'Majestic', 'Royal'],
-        container: ['MSC', 'Maersk', 'Ever', 'COSCO', 'Hapag'],
-        tanker: ['Oil', 'Petro', 'Marine', 'Atlantic', 'Global'],
-        bulk: ['Iron', 'Coal', 'Grain', 'Mineral', 'Bulk'],
-        lng: ['Gas', 'LNG', 'Cryo', 'Arctic', 'Energy'],
-        roro: ['Auto', 'Wheel', 'Drive', 'Ferry', 'Carrier'],
-        research: ['Research', 'Survey', 'Ocean', 'Marine', 'Polar'],
-        droneship: ['SpaceX', 'Blue', 'Rocket', 'Launch', 'Orbit'],
-        ferry: ['Island', 'Harbour', 'Bay', 'Channel', 'Coastal'],
-        trawler: ['North', 'Silver', 'Iron', 'Cold', 'Deep'],
-        horizon: ['Horizon', 'Abyss', 'Deep', 'Ocean', 'Trench'],
-        fireboat: ['Rescue', 'Guardian', 'Shield', 'Alert', 'Spray'],
-        icebreaker: ['Arctic', 'Polar', 'Northern', 'Frost', 'Vaygach']
-    }
+    const prefixes = TRAFFIC_NAME_PREFIXES
     const suffixes = ['Star', 'Queen', 'Leader', 'Express', 'Glory', 'Venture', 'Pioneer']
     const prefix = prefixes[type][Math.floor(simRandom() * prefixes[type].length)]
     const suffix = suffixes[Math.floor(simRandom() * suffixes.length)]
@@ -136,21 +177,7 @@ function generateShipName(type: ShipType): string {
 }
 
 function generateOriginDestination(type: ShipType): { origin: string; destination: string } {
-    const ports: Record<ShipType, string[]> = {
-        cruise: ['Vancouver', 'Seattle', 'Los Angeles', 'Mexico', 'Alaska'],
-        container: ['Shanghai', 'Singapore', 'Busan', 'Tokyo', 'Long Beach'],
-        tanker: ['Valdez', 'Houston', 'Rotterdam', 'Singapore', 'Vladivostok'],
-        bulk: ['Port Hedland', 'Santos', 'Cape Town', 'Qingdao', 'Norfolk'],
-        lng: ['Qatar', 'Australia', 'Malaysia', 'Nigeria', 'Norway'],
-        roro: ['Japan', 'Korea', 'Germany', 'Belgium', 'California'],
-        research: ['Scripps', 'Woods Hole', 'Monterey', 'Hawaii', 'Antarctica'],
-        droneship: ['Cape Canaveral', 'Vandenberg', 'Kennedy', 'Canaveral', 'Kwajalein'],
-        ferry: ['Victoria', 'Vancouver Island', 'Nanaimo', 'Horseshoe Bay', 'Swartz Bay'],
-        trawler: ['Juneau', 'Kodiak', 'Dutch Harbor', 'Sitka', 'Ketchikan'],
-        horizon: ['Woods Hole', 'Scripps', 'Monterey Bay', 'Hawaii', 'South Pacific'],
-        fireboat: ['Harbor Station', 'Fire Dock', 'Emergency Pier', 'Rescue Berth', 'Port Authority'],
-        icebreaker: ['Murmansk', 'Sabetta', 'Dudinka', 'Pevek', 'Dikson']
-    }
+    const ports = TRAFFIC_PORTS
 
     const possiblePorts = ports[type]
     const origin = possiblePorts[Math.floor(simRandom() * possiblePorts.length)]
@@ -163,21 +190,7 @@ function generateOriginDestination(type: ShipType): { origin: string; destinatio
 }
 
 function generateCargoType(type: ShipType): string {
-    const cargos: Record<ShipType, string[]> = {
-        cruise: ['Tourists', 'Cruise Passengers', 'Expedition'],
-        container: ['Electronics', 'Automotive', 'Consumer Goods', 'Machinery'],
-        tanker: ['Crude Oil', 'Refined Products', 'Chemicals'],
-        bulk: ['Iron Ore', 'Coal', 'Grain', 'Bauxite'],
-        lng: ['Liquefied Natural Gas', 'LNG'],
-        roro: ['Vehicles', 'Heavy Equipment', 'Trailers'],
-        research: ['Scientific Equipment', 'Research Team', 'Samples'],
-        droneship: ['Rocket Booster', 'Fairing Recovery', 'Satellite'],
-        ferry: ['Passengers', 'Vehicles', 'Day Tourists'],
-        trawler: ['Salmon', 'Halibut', 'Crab', 'Pollock'],
-        horizon: ['Scientific Equipment', 'Research Team', 'Core Samples', 'ROV Systems'],
-        fireboat: ['Emergency Crew', 'Fire Suppression Gear', 'Rescue Equipment', 'Foam Supply'],
-        icebreaker: ['Ice Escort', 'Convoy Lead', 'Channel Breaking', 'NSR Escort']
-    }
+    const cargos = TRAFFIC_CARGOS
     const options = cargos[type]
     return options[Math.floor(simRandom() * options.length)]
 }
@@ -339,12 +352,7 @@ class TrafficSystem {
     }
     
     private calculateReputationValue(type: ShipType, priority: ShipPriority): number {
-        const baseValue: Record<ShipType, number> = {
-            cruise: 15, container: 10, tanker: 12, bulk: 8,
-            lng: 14, roro: 8, research: 20, droneship: 25,
-            ferry: 8, trawler: 6, horizon: 18, fireboat: 22,
-            icebreaker: 24
-        }
+        const baseValue = TRAFFIC_REPUTATION_VALUE
         const priorityMult: Record<ShipPriority, number> = {
             normal: 1, priority: 1.5, vip: 2, emergency: 3
         }

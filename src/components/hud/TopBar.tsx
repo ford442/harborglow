@@ -26,6 +26,22 @@ interface TopBarProps {
   ships: Ship[]
 }
 
+export const TOPBAR_SHIP_COLORS: Record<ShipType, string> = {
+  cruise: '#ff6b9d',
+  container: '#00d4aa',
+  tanker: '#ff9500',
+  bulk: '#8b4513',
+  lng: '#00bfff',
+  roro: '#9b59b6',
+  research: '#2ecc71',
+  droneship: '#34495e',
+  ferry: '#00cc88',
+  trawler: '#cc8833',
+  horizon: '#3388cc',
+  fireboat: '#ff3333',
+  icebreaker: '#c41e3a',
+}
+
 export default function TopBar({ currentShip, ships }: TopBarProps) {
   const currentShipId = useGameStore(state => state.currentShipId)
   const setCurrentShip = useGameStore(state => state.setCurrentShip)
@@ -91,21 +107,7 @@ export default function TopBar({ currentShip, ships }: TopBarProps) {
 
   const cameraLabel = useMemo(() => formatCameraMode(displayCameraMode), [displayCameraMode])
   
-  const shipColors: Record<ShipType, string> = {
-    cruise: '#ff6b9d',
-    container: '#00d4aa',
-    tanker: '#ff9500',
-    bulk: '#8b4513',
-    lng: '#00bfff',
-    roro: '#9b59b6',
-    research: '#2ecc71',
-    droneship: '#34495e',
-    ferry: '#00cc88',
-    trawler: '#cc8833',
-    horizon: '#3388cc',
-    fireboat: '#ff3333',
-    icebreaker: '#c41e3a',
-  }
+  const shipColors = TOPBAR_SHIP_COLORS
   
   return (
     <div style={topBarStyle}>

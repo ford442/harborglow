@@ -29,7 +29,7 @@ interface ShipStatusPanelProps {
   ship: Ship
 }
 
-const UPGRADE_CATEGORIES: Record<ShipType, { name: string; icon: string; parts: string[] }[]> = {
+export const UPGRADE_CATEGORIES: Record<ShipType, { name: string; icon: string; parts: string[] }[]> = {
   cruise: [
     { name: 'Exterior', icon: '🚢', parts: ['bow_lights', 'stern_lights', 'funnel'] },
     { name: 'Decks', icon: '🏨', parts: ['balcony_railing', 'pool_area'] },

@@ -30,12 +30,12 @@ const MUSIC_SHIP_TYPES = Object.keys({
     icebreaker: true,
 } satisfies Record<ShipType, true>) as ShipType[]
 
-const BPM_BY_SHIP: Record<ShipType, number> = {
+export const BPM_BY_SHIP: Record<ShipType, number> = {
     cruise: 120, container: 128, tanker: 140, bulk: 135, lng: 118,
     roro: 125, research: 110, droneship: 105, ferry: 115, trawler: 95, horizon: 100, fireboat: 152, icebreaker: 108
 }
 
-const ROOM_BY_SHIP: Record<ShipType, AcousticSpace> = {
+export const ROOM_BY_SHIP: Record<ShipType, AcousticSpace> = {
     cruise: 'ship-hall',
     container: 'cargo-hold',
     tanker: 'tanker-hold',
@@ -59,13 +59,13 @@ const DRY_MUSIC_BUS = {
 const CLIMAX_SECONDS = 5
 
 // "Ocean Symphony" progression — the harbor theme every ship currently plays.
-const THEME_CHORDS = [
+export const THEME_CHORDS = [
     { beat: 0, notes: ['C4', 'E4', 'G4', 'B4'] },
     { beat: 4, notes: ['F4', 'A4', 'C5', 'E5'] },
     { beat: 8, notes: ['G4', 'B4', 'D5', 'F5'] },
     { beat: 12, notes: ['C4', 'E4', 'G4', 'C5'] },
 ]
-const THEME_BASS = ['C2', 'C2', 'F2', 'G2']
+export const THEME_BASS = ['C2', 'C2', 'F2', 'G2']
 
 class MusicSystem {
     private synthChains: Map<ShipType, SynthChainConfig> = new Map()

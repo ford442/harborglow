@@ -29,6 +29,43 @@ interface DistantShipQueueProps {
 // DISTANT SHIP (simplified silhouette)
 // =============================================================================
 
+export function distantShipColor(type: ShipType, isNight: boolean): string {
+    const colors: Record<ShipType, string> = {
+        cruise: isNight ? '#1a0a10' : '#4a3a40',
+        container: isNight ? '#0a1a15' : '#3a4a45',
+        tanker: isNight ? '#1a150a' : '#4a453a',
+        bulk: isNight ? '#15100a' : '#453a35',
+        lng: isNight ? '#0a151a' : '#3a454a',
+        roro: isNight ? '#1a0a15' : '#4a3a45',
+        research: isNight ? '#0a1a0a' : '#3a4a3a',
+        droneship: isNight ? '#0a0a0a' : '#3a3a3a',
+        ferry: isNight ? '#0a1a15' : '#3a4a40',
+        trawler: isNight ? '#151008' : '#454035',
+        horizon: isNight ? '#0a1015' : '#3a4045',
+        fireboat: isNight ? '#1a0808' : '#4a3030',
+        icebreaker: isNight ? '#1a080c' : '#5a3038'
+    }
+    return colors[type]
+}
+
+export function distantShipDimensions(type: ShipType): { length: number; width: number; height: number } {
+    switch (type) {
+        case 'cruise': return { length: 30, width: 6, height: 8 }
+        case 'container': return { length: 35, width: 5, height: 6 }
+        case 'tanker': return { length: 40, width: 7, height: 5 }
+        case 'bulk': return { length: 38, width: 6, height: 6 }
+        case 'lng': return { length: 42, width: 6, height: 6 }
+        case 'roro': return { length: 28, width: 6, height: 7 }
+        case 'research': return { length: 18, width: 4, height: 5 }
+        case 'droneship': return { length: 15, width: 8, height: 2 }
+        case 'ferry': return { length: 22, width: 5, height: 6 }
+        case 'trawler': return { length: 14, width: 4, height: 4 }
+        case 'horizon': return { length: 20, width: 5, height: 5 }
+        case 'fireboat': return { length: 12, width: 4, height: 4 }
+        case 'icebreaker': return { length: 44, width: 8, height: 7 }
+    }
+}
+
 function DistantShip({ position, type, scale, isNight }: DistantShipProps) {
     const shipRef = useRef<THREE.Group>(null)
     const lightsRef = useRef<THREE.Group>(null)
@@ -50,24 +87,7 @@ function DistantShip({ position, type, scale, isNight }: DistantShipProps) {
     })
     
     // Ship silhouette color - darker at night
-    const shipColor = useMemo(() => {
-        const colors: Record<ShipType, string> = {
-            cruise: isNight ? '#1a0a10' : '#4a3a40',
-            container: isNight ? '#0a1a15' : '#3a4a45',
-            tanker: isNight ? '#1a150a' : '#4a453a',
-            bulk: isNight ? '#15100a' : '#453a35',
-            lng: isNight ? '#0a151a' : '#3a454a',
-            roro: isNight ? '#1a0a15' : '#4a3a45',
-            research: isNight ? '#0a1a0a' : '#3a4a3a',
-            droneship: isNight ? '#0a0a0a' : '#3a3a3a',
-            ferry: isNight ? '#0a1a15' : '#3a4a40',
-            trawler: isNight ? '#151008' : '#454035',
-            horizon: isNight ? '#0a1015' : '#3a4045',
-            fireboat: isNight ? '#1a0808' : '#4a3030',
-            icebreaker: isNight ? '#1a080c' : '#5a3038'
-        }
-        return colors[type]
-    }, [type, isNight])
+    const shipColor = useMemo(() => distantShipColor(type, isNight), [type, isNight])
     
     const shipMaterial = useMemo(() => new THREE.MeshStandardMaterial({
         color: shipColor,
@@ -76,23 +96,7 @@ function DistantShip({ position, type, scale, isNight }: DistantShipProps) {
     }), [shipColor])
     
     // Ship dimensions based on type
-    const dimensions = useMemo(() => {
-        switch (type) {
-            case 'cruise': return { length: 30, width: 6, height: 8 }
-            case 'container': return { length: 35, width: 5, height: 6 }
-            case 'tanker': return { length: 40, width: 7, height: 5 }
-            case 'bulk': return { length: 38, width: 6, height: 6 }
-            case 'lng': return { length: 42, width: 6, height: 6 }
-            case 'roro': return { length: 28, width: 6, height: 7 }
-            case 'research': return { length: 18, width: 4, height: 5 }
-            case 'droneship': return { length: 15, width: 8, height: 2 }
-            case 'ferry': return { length: 22, width: 5, height: 6 }
-            case 'trawler': return { length: 14, width: 4, height: 4 }
-            case 'horizon': return { length: 20, width: 5, height: 5 }
-            case 'fireboat': return { length: 12, width: 4, height: 4 }
-            case 'icebreaker': return { length: 44, width: 8, height: 7 }
-        }
-    }, [type])
+    const dimensions = useMemo(() => distantShipDimensions(type), [type])
     
     return (
         <group ref={shipRef} position={position} scale={[scale, scale, scale]}>

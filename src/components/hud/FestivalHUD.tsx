@@ -15,7 +15,7 @@ const festival = harborEventSystem.festival
 const subscribe = (cb: () => void) => festival.subscribe(cb)
 const getSnapshot = () => festival.getSnapshot()
 
-const SHOW_TITLES: Partial<Record<ShipType, string>> = {
+export const SHOW_TITLES: Partial<Record<ShipType, string>> = {
   cruise: 'Cruise Liner Finale',
   fireboat: 'Fireboat Water-Cannon Show',
   icebreaker: 'Icebreaker Aurora',

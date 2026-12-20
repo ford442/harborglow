@@ -18,7 +18,7 @@ interface ShipTypeConfig {
   icon: string
 }
 
-const SHIP_TYPES: ShipTypeConfig[] = [
+export const SPAWNER_MENU: ShipTypeConfig[] = [
   {
     type: 'cruise',
     label: 'Mega Cruise Liner',
@@ -163,7 +163,7 @@ export default function ShipSpawner() {
         
         {/* Ship spawn buttons */}
         <div style={buttonsContainerStyle}>
-          {SHIP_TYPES.map((shipType) => {
+          {SPAWNER_MENU.map((shipType) => {
             const colors = SHIP_COLORS[shipType.type]
             const isSpawning = spawning === shipType.type
             

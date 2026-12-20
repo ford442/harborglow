@@ -119,6 +119,12 @@ export const TECH_CONFIGS: Record<ExperimentalTechType, {
 // TECH SYSTEM CLASS
 // =============================================================================
 
+export const TECH_UPGRADE_COUNTS: Record<ShipType, number> = {
+    cruise: 8, container: 10, tanker: 8, bulk: 9,
+    lng: 10, roro: 8, research: 7, droneship: 6,
+    ferry: 4, trawler: 4, horizon: 4, fireboat: 6, icebreaker: 8
+}
+
 class ExperimentalTechSystem {
     private activeTech: Map<string, ExperimentalTech> = new Map()
     private techTimers: Map<string, number> = new Map()
@@ -243,11 +249,7 @@ class ExperimentalTechSystem {
         const ship = state.ships.find(s => s.id === shipId)
         if (!ship) return 0
         
-        const upgradeCounts: Record<ShipType, number> = {
-            cruise: 8, container: 10, tanker: 8, bulk: 9,
-            lng: 10, roro: 8, research: 7, droneship: 6,
-            ferry: 4, trawler: 4, horizon: 4, fireboat: 6, icebreaker: 8
-        }
+        const upgradeCounts = TECH_UPGRADE_COUNTS
         
         const installed = state.installedUpgrades.filter(u => u.shipId === shipId).length
         return (installed / upgradeCounts[ship.type]) * 100

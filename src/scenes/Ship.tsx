@@ -71,41 +71,61 @@ interface ShipProps {
 }
 
 // PHASE 10: LOD Impostor for distant ships
-function ShipImpostor({ type }: { type: Ship['type'] }) {
-    const colors: Record<Ship['type'], string> = {
-        cruise: '#ff6b9d',
-        container: '#00d4aa',
-        tanker: '#ff9500',
-        bulk: '#8b4513',
-        lng: '#00bfff',
-        roro: '#9b59b6',
-        research: '#2ecc71',
-        droneship: '#34495e',
-        ferry: '#00cc88',
-        trawler: '#cc8833',
-        horizon: '#3388cc',
-        fireboat: '#ff3333',
-        icebreaker: '#c41e3a'
+export const IMPOSTOR_COLORS: Record<Ship['type'], string> = {
+    cruise: '#ff6b9d',
+    container: '#00d4aa',
+    tanker: '#ff9500',
+    bulk: '#8b4513',
+    lng: '#00bfff',
+    roro: '#9b59b6',
+    research: '#2ecc71',
+    droneship: '#34495e',
+    ferry: '#00cc88',
+    trawler: '#cc8833',
+    horizon: '#3388cc',
+    fireboat: '#ff3333',
+    icebreaker: '#c41e3a'
+}
+
+export const BOB_OFFSETS: Record<Ship['type'], number> = {
+    cruise: 0.08,
+    container: 0.05,
+    tanker: 0.03,
+    bulk: 0.04,
+    lng: 0.035,
+    roro: 0.06,
+    research: 0.05,
+    droneship: 0.10,  // Barge is more stable
+    ferry: 0.07,
+    trawler: 0.09,
+    horizon: 0.06,
+    fireboat: 0.08,
+    icebreaker: 0.04  // Heavy nuclear icebreaker — very stable
+}
+
+export function impostorSize(type: Ship['type']): [number, number, number] {
+    switch (type) {
+        case 'cruise': return [6, 2, 1.5] as [number, number, number]
+        case 'container': return [10, 1.5, 2] as [number, number, number]
+        case 'tanker': return [8, 2, 2.5] as [number, number, number]
+        case 'bulk': return [12, 3, 2] as [number, number, number]
+        case 'lng': return [14, 3.5, 2.2] as [number, number, number]
+        case 'roro': return [7, 2.5, 1.8] as [number, number, number]
+        case 'research': return [5, 2, 1.5] as [number, number, number]
+        case 'droneship': return [4.6, 1, 3] as [number, number, number]
+        case 'ferry': return [5.5, 1.8, 1.6] as [number, number, number]
+        case 'trawler': return [4, 1.5, 1.2] as [number, number, number]
+        case 'horizon': return [6, 2, 1.5] as [number, number, number]
+        case 'fireboat': return [3.5, 1.8, 1.4] as [number, number, number]
+        case 'icebreaker': return [12, 2.4, 3.2] as [number, number, number]
     }
+}
+
+function ShipImpostor({ type }: { type: Ship['type'] }) {
+    const colors = IMPOSTOR_COLORS
     const color = colors[type]
     
-    const size = useMemo(() => {
-        switch (type) {
-            case 'cruise': return [6, 2, 1.5] as [number, number, number]
-            case 'container': return [10, 1.5, 2] as [number, number, number]
-            case 'tanker': return [8, 2, 2.5] as [number, number, number]
-            case 'bulk': return [12, 3, 2] as [number, number, number]
-            case 'lng': return [14, 3.5, 2.2] as [number, number, number]
-            case 'roro': return [7, 2.5, 1.8] as [number, number, number]
-            case 'research': return [5, 2, 1.5] as [number, number, number]
-            case 'droneship': return [4.6, 1, 3] as [number, number, number]
-            case 'ferry': return [5.5, 1.8, 1.6] as [number, number, number]
-            case 'trawler': return [4, 1.5, 1.2] as [number, number, number]
-            case 'horizon': return [6, 2, 1.5] as [number, number, number]
-            case 'fireboat': return [3.5, 1.8, 1.4] as [number, number, number]
-            case 'icebreaker': return [12, 2.4, 3.2] as [number, number, number]
-        }
-    }, [type])
+    const size = useMemo(() => impostorSize(type), [type])
     
     return (
         <mesh>
@@ -414,21 +434,7 @@ export default function ShipComponent({ ship }: ShipProps) {
         // -----------------------------------------------------------------------
         // FIXED (crane) mode — visual bob only, no physics
         // -----------------------------------------------------------------------
-        const bobOffsets: Record<Ship['type'], number> = {
-            cruise: 0.08,
-            container: 0.05,
-            tanker: 0.03,
-            bulk: 0.04,
-            lng: 0.035,
-            roro: 0.06,
-            research: 0.05,
-            droneship: 0.10,  // Barge is more stable
-            ferry: 0.07,
-            trawler: 0.09,
-            horizon: 0.06,
-            fireboat: 0.08,
-            icebreaker: 0.04  // Heavy nuclear icebreaker — very stable
-        }
+        const bobOffsets = BOB_OFFSETS
         const bobOffset = bobOffsets[ship.type]
         const sineBob = Math.sin(state.clock.elapsedTime * 0.5 + ship.position[0]) * bobOffset
         

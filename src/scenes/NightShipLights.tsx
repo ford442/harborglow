@@ -29,7 +29,7 @@ interface NightShipLayout {
     accents: AccentLight[]
 }
 
-function getShipBeamEstimate(ship: Ship): number {
+export function getShipBeamEstimate(ship: Ship): number {
     switch (ship.type) {
         case 'lng': return 9.5
         case 'bulk': return 8.5

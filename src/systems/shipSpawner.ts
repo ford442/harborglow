@@ -88,6 +88,38 @@ export interface SpawnShipOptions {
     name?: string
 }
 
+export const SHIP_LENGTHS: Record<ShipType, number> = {
+    cruise: 20,
+    container: 22,
+    tanker: 26,
+    bulk: 29,       // Capesize ~290m
+    lng: 35,        // Q-Max ~345m
+    roro: 19,       // Typical Ro-Ro ~190m
+    research: 15,   // Research vessel ~75m
+    droneship: 9,   // ASDS ~90m
+    ferry: 11,      // Island ferry ~55m
+    trawler: 8,     // Fishing trawler ~40m
+    horizon: 14,     // Deep-ocean research vessel ~70m
+    fireboat: 7,     // Harbor fireboat ~35m
+    icebreaker: 30   // Nuclear icebreaker ~150m
+}
+
+export const SHIP_NAMES: Record<ShipType, string[]> = {
+    cruise: CRUISE_NAMES,
+    container: CONTAINER_NAMES,
+    tanker: TANKER_NAMES,
+    bulk: BULK_NAMES,
+    lng: LNG_NAMES,
+    roro: RORO_NAMES,
+    research: RESEARCH_NAMES,
+    droneship: DRONESHIP_NAMES,
+    ferry: FERRY_NAMES,
+    trawler: TRAWLER_NAMES,
+    horizon: HORIZON_NAMES,
+    fireboat: FIREBOAT_NAMES,
+    icebreaker: ICEBREAKER_NAMES
+}
+
 export class ShipSpawner {
     private static nameCounters: Record<ShipType, number> = {
         cruise: 0,
@@ -155,21 +187,7 @@ export class ShipSpawner {
     
     private static getShipLength(type: ShipType): number {
         // Lengths based on scientific specifications
-        const lengths: Record<ShipType, number> = {
-            cruise: 20,
-            container: 22,
-            tanker: 26,
-            bulk: 29,       // Capesize ~290m
-            lng: 35,        // Q-Max ~345m
-            roro: 19,       // Typical Ro-Ro ~190m
-            research: 15,   // Research vessel ~75m
-            droneship: 9,   // ASDS ~90m
-            ferry: 11,      // Island ferry ~55m
-            trawler: 8,     // Fishing trawler ~40m
-            horizon: 14,     // Deep-ocean research vessel ~70m
-            fireboat: 7,     // Harbor fireboat ~35m
-            icebreaker: 30   // Nuclear icebreaker ~150m
-        }
+        const lengths = SHIP_LENGTHS
         return lengths[type]
     }
 
@@ -207,21 +225,7 @@ export class ShipSpawner {
     }
 
     private static generateShipName(type: ShipType): string {
-        const names: Record<ShipType, string[]> = {
-            cruise: CRUISE_NAMES,
-            container: CONTAINER_NAMES,
-            tanker: TANKER_NAMES,
-            bulk: BULK_NAMES,
-            lng: LNG_NAMES,
-            roro: RORO_NAMES,
-            research: RESEARCH_NAMES,
-            droneship: DRONESHIP_NAMES,
-            ferry: FERRY_NAMES,
-            trawler: TRAWLER_NAMES,
-            horizon: HORIZON_NAMES,
-            fireboat: FIREBOAT_NAMES,
-            icebreaker: ICEBREAKER_NAMES
-        }
+        const names = SHIP_NAMES
 
         const typeNames = names[type]
         const index = this.nameCounters[type] % typeNames.length

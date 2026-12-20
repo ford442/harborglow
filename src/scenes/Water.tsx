@@ -46,7 +46,7 @@ const DOCK_COOL = new THREE.Color('#38b6ff')
 const SPREADER_LIGHT = new THREE.Color('#ffd99a')
 const TANKER_FLARE = new THREE.Color('#ff7f35')
 const SHIP_LIGHT_DEFAULT = new THREE.Color('#a5ceff')
-const SHIP_LIGHT_COLORS: Record<string, THREE.Color> = Object.fromEntries(
+export const SHIP_LIGHT_COLORS: Record<string, THREE.Color> = Object.fromEntries(
   Object.entries({
     cruise: '#ffc27d',
     container: '#66d7ff',
