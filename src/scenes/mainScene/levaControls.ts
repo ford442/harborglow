@@ -35,6 +35,7 @@ import {
     dashboardOrderWithCount,
     isDashboardLayoutMode,
 } from '../../systems/dashboard/dashboardLayout'
+import { fxRandom } from '../../utils/fx'
 
 export type { LevaControlsConfig } from './types'
 
@@ -55,7 +56,7 @@ const CAMERA_MODES = [
 // Business pattern trigger export functions for Leva
 export function triggerGeopoliticalEvent() {
     const regions: ('red_sea' | 'hormuz' | 'panama')[] = ['red_sea', 'hormuz', 'panama']
-    const region = regions[Math.floor(Math.random() * regions.length)]
+    const region = regions[Math.floor(fxRandom() * regions.length)]
     harborEventSystem.triggerGeopoliticalEvent(region)
 }
 

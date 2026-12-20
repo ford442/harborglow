@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Instrument } from '../systems/audio/voices'
 import { ShipType } from '../store/useGameStore'
 import { GLASSMORPHISM, SHIP_COLORS } from './DesignSystem'
+import { fxNowMs, fxRandom, wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // PARTICLE BURST EFFECT - Triggered when light rig is installed
@@ -40,9 +41,9 @@ export function ParticleBurst({ position, color, active, onComplete }: ParticleB
     
     // Initialize particles
     const newParticles = Array.from({ length: 50 }, (_, i) => {
-      const angle = (Math.random() * Math.PI * 2)
-      const elevation = (Math.random() - 0.5) * Math.PI
-      const speed = 2 + Math.random() * 4
+      const angle = (fxRandom() * Math.PI * 2)
+      const elevation = (fxRandom() - 0.5) * Math.PI
+      const speed = 2 + fxRandom() * 4
       
       return {
         id: i,
@@ -54,14 +55,14 @@ export function ParticleBurst({ position, color, active, onComplete }: ParticleB
         vz: Math.sin(angle) * Math.cos(elevation) * speed,
         life: 1.0,
         maxLife: 1.0,
-        size: 0.1 + Math.random() * 0.2,
+        size: 0.1 + fxRandom() * 0.2,
       }
     })
     
     setParticles(newParticles)
     
     // Animate particles
-    let lastTime = performance.now()
+    let lastTime = fxNowMs()
     
     const animate = (currentTime: number) => {
       const delta = (currentTime - lastTime) / 1000
@@ -149,10 +150,10 @@ export function ShipFullyUpgradedCelebration({ shipName, shipType, active, onCom
     ]
     
     let currentPhase = 0
-    let startTime = Date.now()
+    let startTime = wallClockMs()
     
     const timer = setInterval(() => {
-      const elapsed = Date.now() - startTime
+      const elapsed = wallClockMs() - startTime
       const current = phases[currentPhase]
       const phaseProgress = Math.min(1, elapsed / current.duration)
       
@@ -164,7 +165,7 @@ export function ShipFullyUpgradedCelebration({ shipName, shipType, active, onCom
           clearInterval(timer)
           onComplete?.()
         } else {
-          startTime = Date.now()
+          startTime = wallClockMs()
           setPhase(phases[currentPhase].name)
         }
       }
@@ -258,9 +259,9 @@ export function UnderwaterGodRays({ intensity, shipPosition }: GodRaysProps) {
   const rays = Array.from({ length: 8 }, (_, i) => ({
     id: i,
     angle: (i / 8) * Math.PI * 2,
-    width: 0.3 + Math.random() * 0.4,
-    length: 10 + Math.random() * 10,
-    offset: Math.random() * Math.PI * 2,
+    width: 0.3 + fxRandom() * 0.4,
+    length: 10 + fxRandom() * 10,
+    offset: fxRandom() * Math.PI * 2,
   }))
   
   return (
@@ -277,7 +278,7 @@ export function UnderwaterGodRays({ intensity, shipPosition }: GodRaysProps) {
             background: `linear-gradient(180deg, rgba(0,170,255,${0.2 * intensity}) 0%, transparent 60%)`,
             transform: `rotate(${ray.angle}rad)`,
             transformOrigin: 'top center',
-            opacity: 0.3 + Math.sin(Date.now() / 1000 + ray.offset) * 0.2,
+            opacity: 0.3 + Math.sin(wallClockMs() / 1000 + ray.offset) * 0.2,
           }}
         />
       ))}

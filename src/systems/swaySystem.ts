@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // SWAY SYSTEM - HarborGlow Bay
 // Realistic pendulum physics for crane hook/spreader with environmental effects
@@ -9,6 +8,7 @@ import { useGameStore } from '../store/useGameStore'
 import { weatherSystem, WeatherType } from './weatherSystem'
 import { moonSystem } from './moonSystem'
 import { calcMagneticFalloff, calcSettlingDamping, springStep } from '../utils/physicsMath'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // WEATHER-SWAY MAPPING
@@ -320,7 +320,7 @@ class SwaySystem {
     }
     
     private updateGusts(dt: number, profile: WeatherSwayProfile, windDir: number) {
-        const now = Date.now() / 1000 // seconds
+        const now = wallClockMs() / 1000 // seconds
         
         // Update active gust
         if (this.activeGust) {
@@ -396,7 +396,7 @@ class SwaySystem {
         const duration = minDuration + (maxDuration - minDuration) * (0.5 + noiseValue * 0.5)
         
         // Peak occurs at 30-50% of duration
-        const peakTime = duration * (0.3 + Math.random() * 0.2)
+        const peakTime = duration * (0.3 + fxRandom() * 0.2)
         
         // Strength with intensity variation
         const baseStrength = profile.gustIntensity * this.debugGustMultiplier
@@ -570,7 +570,7 @@ class SwaySystem {
     private lastSkillTime: number = 0
     
     private onSkillfulDamping() {
-        const now = Date.now()
+        const now = wallClockMs()
         if (now - this.lastSkillTime < 1000) {
             this.skillStreak++
         } else {
@@ -596,8 +596,8 @@ class SwaySystem {
     attachContainer(weight: number = 25) {
         this.setLoadWeight(weight)
         // Initial jolt when attaching
-        this.state.velocityX += (Math.random() - 0.5) * 0.05
-        this.state.velocityZ += (Math.random() - 0.5) * 0.05
+        this.state.velocityX += (fxRandom() - 0.5) * 0.05
+        this.state.velocityZ += (fxRandom() - 0.5) * 0.05
     }
     
     detachContainer() {

@@ -15,6 +15,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import { seaEventsSystem, EVENT_SPECS } from '../systems/seaEventsSystem'
+import { fxRandom } from '../utils/fx'
 
 // -------------------------------------------------------------------------
 // MILKY SEAS - Vibrio harveyi bacterial bioluminescence
@@ -68,13 +69,13 @@ function MeteorShowerEffect() {
     const meteors = useMemo(() => {
         return Array.from({ length: 15 }, (_, i) => ({
             id: i,
-            startX: (Math.random() - 0.5) * 400,
-            startY: 100 + Math.random() * 50,
-            startZ: -200 - Math.random() * 200,
-            speed: 50 + Math.random() * 100,
-            angle: Math.PI / 4 + (Math.random() - 0.5) * 0.3,
-            delay: Math.random() * 5,
-            duration: 0.5 + Math.random() * 0.5
+            startX: (fxRandom() - 0.5) * 400,
+            startY: 100 + fxRandom() * 50,
+            startZ: -200 - fxRandom() * 200,
+            speed: 50 + fxRandom() * 100,
+            angle: Math.PI / 4 + (fxRandom() - 0.5) * 0.3,
+            delay: fxRandom() * 5,
+            duration: 0.5 + fxRandom() * 0.5
         }))
     }, [])
     
@@ -135,10 +136,10 @@ function BioluminescentBloomEffect() {
     const sparkles = useMemo(() => {
         return Array.from({ length: 100 }, (_, i) => ({
             id: i,
-            baseX: (Math.random() - 0.5) * 200,
-            baseZ: (Math.random() - 0.5) * 200,
-            phase: Math.random() * Math.PI * 2,
-            flashDuration: 0.1 + Math.random() * 0.2
+            baseX: (fxRandom() - 0.5) * 200,
+            baseZ: (fxRandom() - 0.5) * 200,
+            phase: fxRandom() * Math.PI * 2,
+            flashDuration: 0.1 + fxRandom() * 0.2
         }))
     }, [])
     
@@ -169,7 +170,7 @@ function BioluminescentBloomEffect() {
             const material = mesh.material as THREE.MeshBasicMaterial
             
             if (flashTrigger) {
-                material.opacity = event.intensity * (0.5 + Math.random() * 0.5)
+                material.opacity = event.intensity * (0.5 + fxRandom() * 0.5)
                 mesh.scale.setScalar(1.5)
             } else {
                 material.opacity *= 0.95

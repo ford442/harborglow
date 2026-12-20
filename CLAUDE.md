@@ -103,7 +103,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
    - **Events**: `eventSystem/` (`HarborEventSystem.ts`, `harborFestival.ts` — the 3-ship light-show setlist), `dynamicEventSystem.ts` (both ticked from `bootstrap/mainSceneSystems.ts`), `wildlifeSystem.ts`, `seaEventsSystem.ts`, mission system (storm rescue)
    - **Time & Environment**: `timeSystem.ts`, `WaveSystem.ts` (FFT-based ocean), `weatherSystem.ts`
    - **Camera/UI**: `cameraSystem.ts`, `audioVisualSync.ts`, `trainingSystem.ts`; cabin dashboard feed resolvers + smoothing in `dashboard/` (pure; see [docs/systems/DASHBOARD.md](docs/systems/DASHBOARD.md))
-   - **Light shows**: `lightShows/` (per-ship V1 cue presets migrated to V2, rig groups, perform pads) — see [docs/systems/LIGHT_SHOWS.md](docs/systems/LIGHT_SHOWS.md); untrusted input validated by `src/schemas/` (lazy-load only)
+   - **Light shows**: `lightShows/` (per-ship V1 cue presets migrated to V2, rig groups, perform pads) — see [docs/systems/LIGHT_SHOWS.md](docs/systems/LIGHT_SHOWS.md); untrusted input validated by `src/schemas/` (lazy-load only; `saveGame.ts` is the one static import, see docs/STORE.md)
    - **Share links**: `share/` (`.hgshow` / URL-fragment show documents → spectator playback) — see [docs/systems/SHARE_LINKS.md](docs/systems/SHARE_LINKS.md)
    - **Crane**: `cranePhysics.ts` + pure `crane/craneKinematics.ts`
    - **Multiplayer**: `multiplayerSystem.ts` (WebRTC host ↔ spectators; seed + input-log sync per DETERMINISM.md)
@@ -289,7 +289,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
 - **Unit tests**: Vitest (`npm test`, `src/**/*.test.ts(x)`)
 - **E2E**: Playwright (`npm run test:e2e`)
 - **Full local gate**: `npm run verify` — see [AGENTS.md](AGENTS.md) for the merge gates
-- **Sim rules**: see [docs/systems/DETERMINISM.md](docs/systems/DETERMINISM.md)
+- **Sim rules**: see [docs/systems/DETERMINISM.md](docs/systems/DETERMINISM.md) — registry `category: 'sim'` systems are reset/hashed via `resetAll`/`snapshotAll`; `Math.random`/`Date.now`/`performance.now` are lint-banned in systems, scenes and components (use `simRandom`/`simNoise` or `src/utils/fx.ts`); golden replays: `npm run test:golden:update`
 - **Linting**: `npm run lint` (ESLint with TypeScript/React plugins; relaxed rules)
 - **Type Checking**: `npm run typecheck` (also part of `npm run build`)
 

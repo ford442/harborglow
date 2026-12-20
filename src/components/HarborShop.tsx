@@ -13,6 +13,7 @@ import {
   type ActiveBoost,
 } from '../systems/economySystem'
 import { createGlassPanelStyles, createButtonStyles } from './DesignSystem'
+import { wallClockMs } from '../utils/fx'
 
 export interface HarborShopProps {
   isOpen: boolean
@@ -141,7 +142,7 @@ export default function HarborShop({ isOpen, onClose }: HarborShopProps) {
                 {activeBoosts.map((boost) => (
                   <div key={boost.id} style={boostChipStyle}>
                     <span style={{ flex: 1, fontSize: '11px' }}>{boost.description}</span>
-                    <span style={boostTimerStyle}>{formatDuration(boost.expiresAt - Date.now())}</span>
+                    <span style={boostTimerStyle}>{formatDuration(boost.expiresAt - wallClockMs())}</span>
                   </div>
                 ))}
               </div>

@@ -55,7 +55,10 @@ exports the show alone.
 
 ## Caveats
 
-- The hash covers the core sim only (not lighting) until #235 adds per-system hashes.
+- The hash covers every `sim` registry entry (not lighting, which is presentation);
+  see DETERMINISM.md "Sim hash". The snapshot became `{ clock, ...per-system }`
+  with the system contract, so links recorded before that change report
+  **mismatch** on the final-hash check (playback itself is unaffected).
 - `lengthBeats` / `target` / `easing` play per rig group (see LIGHT_SHOWS.md → Play time).
 - Headless CI has no WebGPU, so the scene itself can't boot in e2e; playback is covered by
   the unit tests, the menu-level flow by `e2e/share-link.spec.ts`.

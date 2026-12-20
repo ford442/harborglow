@@ -2,6 +2,7 @@ import { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '../store/useGameStore'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // HARBOR AMBIANCE
@@ -29,13 +30,13 @@ export default function HarborAmbiance() {
     for (let i = 0; i < count; i++) {
       data.push({
         position: new THREE.Vector3(
-          (Math.random() - 0.5) * 80, // x: -40 to 40
-          2 + Math.random() * 6,      // y: 2 to 8
-          (Math.random() - 0.5) * 20  // z: -10 to 10
+          (fxRandom() - 0.5) * 80, // x: -40 to 40
+          2 + fxRandom() * 6,      // y: 2 to 8
+          (fxRandom() - 0.5) * 20  // z: -10 to 10
         ),
-        speed: 0.3 + Math.random() * 0.7,
-        phase: Math.random() * Math.PI * 2,
-        amplitude: 0.5 + Math.random() * 1.5,
+        speed: 0.3 + fxRandom() * 0.7,
+        phase: fxRandom() * Math.PI * 2,
+        amplitude: 0.5 + fxRandom() * 1.5,
       })
     }
     return data

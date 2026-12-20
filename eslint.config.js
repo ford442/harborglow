@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 // no-restricted-syntax options are replaced (not merged) by later config blocks,
-// so the systems block below must repeat this entry.
+// so the determinism block below must repeat this entry.
 const noBareStore = {
   selector: "CallExpression[callee.name='useGameStore'][arguments.length=0]",
   message: 'useGameStore() without a selector subscribes to the whole store. Pass a selector (wrap object/array selectors in useShallow).',
@@ -71,19 +71,23 @@ export default tseslint.config(
     },
   },
 
+  // Determinism (docs/systems/DETERMINISM.md): no ambient randomness or wall
+  // clock in sim systems, scenes or components. Sim state takes simRandom() /
+  // simNowMs() / simNoise(); looks-only code takes src/utils/fx.ts, which is
+  // the one file allowed to call these.
   {
-    files: ['src/systems/**/*.{ts,tsx}'],
-    ignores: ['src/systems/**/__tests__/**'],
+    files: ['src/{systems,scenes,components}/**/*.{ts,tsx}'],
+    ignores: ['src/**/__tests__/**'],
     rules: {
       'no-restricted-syntax': ['error', noBareStore, {
         selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
-        message: 'Use getSim().rng / simRandom() instead of Math.random() (see docs/systems/DETERMINISM.md).',
+        message: 'Math.random(): use simRandom() / getSim().rng for sim state, or fxRandom() / fxRng() from src/utils/fx.ts for cosmetics (docs/systems/DETERMINISM.md).',
       }, {
         selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-        message: 'Use getSim().simTime / simNowMs() instead of Date.now() in sim systems.',
+        message: 'Date.now(): use simNowMs() / getSim().simTime for sim state, or wallClockMs() from src/utils/fx.ts for UI timers.',
       }, {
         selector: "CallExpression[callee.object.name='performance'][callee.property.name='now']",
-        message: 'Use getSim().simTime / simNowMs() instead of performance.now() in sim systems.',
+        message: 'performance.now(): use simNowMs() for sim state, or fxNowMs() from src/utils/fx.ts for frame/audio timing.',
       }],
     },
   },

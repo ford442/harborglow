@@ -26,6 +26,7 @@ import {
   hullScratchXs, hullScratchZs, hullScratchYs,
   hullScratchHeights, hullScratchNormals,
 } from '../utils/scratch'
+import { simNoise } from '../systems/sim/noise'
 
 // =============================================================================
 // CONFIG (tunable via Leva)
@@ -579,7 +580,7 @@ export default function Tugboat() {
     // --- Storm buoyancy chaos ---
     const stormInt = stormSystem.getIntensity()
     if (stormInt > 0) {
-      const chaosForce = (Math.random() - 0.5) * stormInt * 15 * delta
+      const chaosForce = simNoise(2) * stormInt * 15 * delta
       rb.applyImpulse({ x: 0, y: chaosForce, z: 0 }, true)
     }
 

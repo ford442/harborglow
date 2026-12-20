@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from 'react'
 import { GLASSMORPHISM } from './DesignSystem'
 import { introMusicSystem } from '../systems/introMusicSystem'
 import { audioVisualSync } from '../systems/audioVisualSync'
+import { fxNowMs, fxRandom } from '../utils/fx'
 
 interface LoadingScreenProps {
     progress: number
@@ -72,7 +73,7 @@ export default function LoadingScreen({ progress, status }: LoadingScreenProps) 
 
         const loop = () => {
             if (!running) return
-            const data = audioVisualSync.analyze(performance.now() / 1000)
+            const data = audioVisualSync.analyze(fxNowMs() / 1000)
             setAudioEnergy(data.energy)
             rafId = requestAnimationFrame(loop)
         }
@@ -95,10 +96,10 @@ export default function LoadingScreen({ progress, status }: LoadingScreenProps) 
                         key={i}
                         style={{
                             ...particleStyle,
-                            left: `${Math.random() * 100}%`,
-                            top: `${Math.random() * 100}%`,
-                            animationDelay: `${Math.random() * 5}s`,
-                            animationDuration: `${4 + Math.random() * 4}s`,
+                            left: `${fxRandom() * 100}%`,
+                            top: `${fxRandom() * 100}%`,
+                            animationDelay: `${fxRandom() * 5}s`,
+                            animationDuration: `${4 + fxRandom() * 4}s`,
                         }}
                     />
                 ))}

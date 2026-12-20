@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import { useAudioVisualSync } from '../systems/audioVisualSyncHooks'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // PHASE 9.1: HOLOGRAPHIC UI ELEMENTS
@@ -41,7 +42,7 @@ export function HolographicShipStatus({ shipId, position }: HologramShipProps) {
     groupRef.current.rotation.y = Math.sin(time * 0.3) * 0.1
     
     // Hologram flicker effect
-    const flicker = 0.9 + Math.sin(time * 10) * 0.05 + Math.random() * 0.05
+    const flicker = 0.9 + Math.sin(time * 10) * 0.05 + fxRandom() * 0.05
     const material = wireframeRef.current.material as THREE.LineBasicMaterial
     material.opacity = flicker
     

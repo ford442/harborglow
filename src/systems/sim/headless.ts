@@ -6,24 +6,9 @@ import {
   ensureMainSceneSystemsRegistered,
   resetMainSceneSystemsRegistrationForTests,
 } from '../bootstrap/mainSceneSystems'
-import type { FrameContext } from '../bootstrap/types'
+import type { FrameContext, SystemGroup } from '../bootstrap/types'
 import { stormSystem } from '../StormSystem'
-import { iceFieldSystem } from '../ice/IceFieldSystem'
-import { ShipSpawner } from '../shipSpawner'
-import { resetCraneAxes } from '../cranePhysics'
-import { resetPerformance } from '../lightShows/performLog'
-import { craneKinematics } from '../crane/craneKinematics'
 import { applyReplayInput } from './applyInput'
-import { waveSystem } from '../WaveSystem'
-import { timeSystem } from '../timeSystem'
-import { moonSystem } from '../moonSystem'
-import { weatherSystem } from '../weatherSystem'
-import { trafficSystem } from '../trafficSystem'
-import { wildlifeSystem } from '../wildlifeSystem'
-import { harborEventSystem } from '../eventSystem/HarborEventSystem'
-import { dynamicEventSystem } from '../dynamicEventSystem'
-import { seaEventsSystem } from '../seaEventsSystem'
-import { lightingSystem } from '../lightingSystem'
 import { SIM_DT } from './SimContext'
 import { simScheduler } from './FixedStepScheduler'
 import { captureSimSnapshot, hashSimSnapshot } from './hashState'
@@ -43,64 +28,16 @@ function dummyFrameContext(): FrameContext {
   }
 }
 
+/**
+ * Resets every `sim` entry of the system registry (docs/systems/DETERMINISM.md),
+ * registering the main-scene table first if nothing has yet. There is no list
+ * here on purpose: a new sim system is covered by registering it.
+ */
 export function resetDeterministicSystems(opts: { preserveStoreMode?: boolean } = {}): void {
-  const prev = useGameStore.getState()
-  useGameStore.setState({
-    ships: [],
-    currentShipId: null,
-    wildlife: [],
-    activeHarborEvents: [],
-    activeSeaEvent: null,
-    weather: 'clear',
-    weatherIntensity: 0.5,
-    timeOfDay: 22,
-    isNight: true,
-    gameTime: null,
-    bpm: 128,
-    stormIntensity: 0,
-    stormTimeRemaining: 0,
-    isStormActive: false,
-    windDirection: 0,
-    windStrength: 0,
-    rainDensity: 0.5,
-    season: 'summer',
-    operationMode: opts.preserveStoreMode ? prev.operationMode : 'tugboat',
-    gameMode: opts.preserveStoreMode ? prev.gameMode : 'sandbox',
-    currentTrainingModule: null,
-    reputation: 0,
-    dailyShipsCompleted: 0,
-    dailyShipsMissed: 0,
-    installedUpgrades: [],
-    craneUpgrades: [],
-    musicPlaying: new Map(),
-    twistlockEngaged: false,
-    isMoving: false,
-    joystickLeft: { x: 0, y: 0 },
-    joystickRight: { x: 0, y: 0 },
-  })
-  craneKinematics.getState().reset({
-    spreaderPos: { x: 0, y: 10, z: 0 },
-    spreaderRotation: 0,
-    cableDepth: 15,
-    loadTension: 0,
-    trolleyPosition: 0.5,
-  })
-  stormSystem.reset()
-  iceFieldSystem.reset()
-  waveSystem.reset()
-  timeSystem.reset()
-  moonSystem.reset()
-  weatherSystem.reset()
-  trafficSystem.reset()
-  wildlifeSystem.reset()
-  lightingSystem.stopPreview()
-  lightingSystem.setShowOverride(null)
-  harborEventSystem.reset()
-  dynamicEventSystem.reset()
-  seaEventsSystem.reset()
-  ShipSpawner.resetCounters()
-  resetCraneAxes()
-  resetPerformance()
+  ensureMainSceneSystemsRegistered()
+  const { operationMode, gameMode } = useGameStore.getState()
+  systemRegistry.resetAll(simScheduler.seedValue)
+  if (opts.preserveStoreMode) useGameStore.setState({ operationMode, gameMode })
 }
 
 export function bootHeadlessRegistry(): void {
@@ -159,12 +96,18 @@ export function stepHeadless(frameDt = SIM_DT, beforeTick?: () => void): void {
   })
 }
 
-export function runHeadlessReplay(file: ReplayFile, ticks: number): string {
+export interface HeadlessReplayOptions {
+  /** Groups bootHeadlessRegistry() pauses that this replay needs ticking (e.g. 'crane'). */
+  resumeGroups?: SystemGroup[]
+}
+
+export function runHeadlessReplay(file: ReplayFile, ticks: number, opts: HeadlessReplayOptions = {}): string {
   simScheduler.loadReplay(file, (entry) => {
     applyReplayInput(entry)
   })
   resetDeterministicSystems()
   bootHeadlessRegistry()
+  for (const group of opts.resumeGroups ?? []) systemRegistry.resumeGroup(group)
   while (simScheduler.tick < ticks) {
     stepHeadless(SIM_DT)
   }

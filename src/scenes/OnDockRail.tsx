@@ -10,6 +10,7 @@ import { useRef, useMemo } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { harborEventSystem } from '../systems/eventSystem/HarborEventSystem'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // TYPES
@@ -204,7 +205,7 @@ function IntermodalTrain({ position, direction, trainId }: TrainProps) {
                 <WellCar 
                     key={i} 
                     position={[-20 - i * 16, 0, 0]} 
-                    hasContainers={Math.random() > 0.3}
+                    hasContainers={fxRandom() > 0.3}
                     containerColors={['#00d4aa', '#ff9500', '#ff6b9d', '#00bfff']}
                 />
             ))}
@@ -324,7 +325,7 @@ function WellCar({
                     <mesh position={[0, 3, 0]}>
                         <boxGeometry args={[12, 2.9, 8]} />
                         <meshStandardMaterial 
-                            color={containerColors[Math.floor(Math.random() * containerColors.length)]} 
+                            color={containerColors[Math.floor(fxRandom() * containerColors.length)]} 
                             roughness={0.4}
                         />
                     </mesh>
@@ -332,7 +333,7 @@ function WellCar({
                     <mesh position={[0, 6, 0]}>
                         <boxGeometry args={[12, 2.9, 8]} />
                         <meshStandardMaterial 
-                            color={containerColors[Math.floor(Math.random() * containerColors.length)]}
+                            color={containerColors[Math.floor(fxRandom() * containerColors.length)]}
                             roughness={0.4}
                         />
                     </mesh>
@@ -412,7 +413,7 @@ function ContainerStack({
                 <mesh key={y} position={[0, 1.5 + y * 3, 0]}>
                     <boxGeometry args={[12.2, 2.9, 8.2]} />
                     <meshStandardMaterial 
-                        color={colors[Math.floor(Math.random() * colors.length)]}
+                        color={colors[Math.floor(fxRandom() * colors.length)]}
                         roughness={0.4}
                         metalness={0.1}
                     />
@@ -442,7 +443,7 @@ export default function OnDockRail({ isNight }: RailYardProps) {
         const positions: [number, number, number][] = []
         for (let x = -80; x <= 80; x += 25) {
             for (let z = 30; z <= 70; z += 20) {
-                if (Math.random() > 0.3) {
+                if (fxRandom() > 0.3) {
                     positions.push([x, 0, z])
                 }
             }
@@ -470,7 +471,7 @@ export default function OnDockRail({ isNight }: RailYardProps) {
                 <ContainerStack 
                     key={i} 
                     position={pos} 
-                    height={3 + Math.floor(Math.random() * 3)}
+                    height={3 + Math.floor(fxRandom() * 3)}
                     isNight={isNight}
                 />
             ))}

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import { getLookDevSettings } from '../utils/lookDevControls'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // VOLUMETRIC LIGHTING SYSTEM - HarborGlow
@@ -172,8 +173,8 @@ export function GodRays({
   const rays = useMemo(() => {
     return Array.from({ length: numRays }, (_, i) => {
       const angle = (i / numRays) * Math.PI * 2
-      const length = 20 + Math.random() * 30
-      const width = 0.5 + Math.random() * 1.5
+      const length = 20 + fxRandom() * 30
+      const width = 0.5 + fxRandom() * 1.5
       return { angle, length, width }
     })
   }, [numRays])

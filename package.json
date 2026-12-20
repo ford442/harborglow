@@ -26,6 +26,7 @@
         "verify:fast": "bash scripts/verify.sh --fast",
         "setup:pre-push-hook": "bash scripts/setup-pre-push-hook.sh",
         "test": "vitest run",
+        "test:golden:update": "UPDATE_GOLDEN=1 vitest run src/systems/sim/__tests__/golden.test.ts",
         "smoke:dev-transform": "node scripts/smoke-dev-transform.mjs",
         "test:dev-transform": "npm run smoke:dev-transform",
         "test:e2e": "playwright test",

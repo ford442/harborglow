@@ -35,6 +35,7 @@ import {
     queueButtonStyle,
     queuePreviewOverlayStyle
 } from './upgrade/styles'
+import { fxRandom } from '../utils/fx'
 
 export default function UpgradeMenu() {
     const currentShipId = useGameStore((state) => state.currentShipId)
@@ -151,13 +152,13 @@ function UpgradeMenuInner({ currentShip }: { currentShip: any }) {
         if (!showBandReveal) return
         const burst = Array.from({ length: 48 }, (_, id) => ({
             id,
-            left: 50 + (Math.random() - 0.5) * 26,
-            delay: Math.random() * 0.2,
-            hue: 160 + Math.floor(Math.random() * 120),
-            duration: 1.4 + Math.random() * 0.8,
-            x: (Math.random() - 0.5) * 80,
-            y: (Math.random() - 0.5) * 24,
-            rot: (Math.random() - 0.5) * 220,
+            left: 50 + (fxRandom() - 0.5) * 26,
+            delay: fxRandom() * 0.2,
+            hue: 160 + Math.floor(fxRandom() * 120),
+            duration: 1.4 + fxRandom() * 0.8,
+            x: (fxRandom() - 0.5) * 80,
+            y: (fxRandom() - 0.5) * 24,
+            rot: (fxRandom() - 0.5) * 220,
         }))
         setConfetti(burst)
         const timer = window.setTimeout(() => setConfetti([]), 2000)

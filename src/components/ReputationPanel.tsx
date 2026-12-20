@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react'
 import { useReputationSystem, REPUTATION_TIERS, UNLOCKABLE_SHIPS, UNLOCKABLE_LIGHT_RIGS, UNLOCKABLE_TRAINING, UNLOCKABLE_HARBORS } from '../systems/reputationSystem'
 import { useGameStore } from '../store/useGameStore'
+import { wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // REPUTATION PANEL COMPONENT
@@ -259,7 +260,7 @@ function formatSource(source: string): string {
 }
 
 function formatTime(timestamp: number): string {
-  const seconds = Math.floor((Date.now() - timestamp) / 1000)
+  const seconds = Math.floor((wallClockMs() - timestamp) / 1000)
   if (seconds < 60) return 'just now'
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`

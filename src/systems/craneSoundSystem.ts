@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // CRANE SOUND SYSTEM - HarborGlow
 // Realistic crane operation sounds on the WASM AudioRuntime
@@ -7,6 +6,7 @@
 
 import { audioRuntime } from './audio/AudioRuntime'
 import { Drone, Instrument, unlockAudio } from './audio/voices'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // SOUND STATE & CONFIG
@@ -235,7 +235,7 @@ export async function updateRopeTension(tension: number, loadWeight: number) {
   craneState.loadWeight = loadWeight
   
   // Play creaking sounds when tension is high
-  if (tension > 0.6 && Math.random() < tension * 0.1) {
+  if (tension > 0.6 && fxRandom() < tension * 0.1) {
     await unlockAudio()
     initSynths()
     

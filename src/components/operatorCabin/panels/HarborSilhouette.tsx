@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react';
+import { fxRandom } from '../../../utils/fx';
 
 // =============================================================================
 // HARBOR SILHOUETTE - Empty state artwork
@@ -15,11 +16,11 @@ export function HarborSilhouette() {
 
     let animId: number
     const stars = Array.from({ length: 30 }, () => ({
-      x: Math.random(),
-      y: Math.random() * 0.6,
-      size: Math.random() * 1.5 + 0.5,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.5 + Math.random() * 1.5
+      x: fxRandom(),
+      y: fxRandom() * 0.6,
+      size: fxRandom() * 1.5 + 0.5,
+      phase: fxRandom() * Math.PI * 2,
+      speed: 0.5 + fxRandom() * 1.5
     }))
 
     const render = (time: number) => {

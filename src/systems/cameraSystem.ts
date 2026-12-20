@@ -1,9 +1,9 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 import { useRef, useCallback, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGameStore, type CameraMode, type CameraTransform } from '../store/useGameStore'
 import { scratchVec3a, scratchVec3b, scratchVec3c, scratchVec3d, scratchDir } from '../utils/scratch'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // PHASE 7: CINEMATIC CAMERA SYSTEM
@@ -106,7 +106,7 @@ export function useCinematicCamera(enabled = true) {
             Math.cos(0.2) * 8
           ),
           lookAt: new THREE.Vector3(
-            shipPos.x + Math.sin(Date.now() * 0.001) * 5,
+            shipPos.x + Math.sin(wallClockMs() * 0.001) * 5,
             shipPos.y + 10,
             shipPos.z
           ),
@@ -262,8 +262,8 @@ export function useCinematicCamera(enabled = true) {
       shakeRef.current.intensity = THREE.MathUtils.lerp(shakeRef.current.intensity, 0, 0.1)
     }
     
-    shakeRef.current.x = (Math.random() - 0.5) * shakeRef.current.intensity
-    shakeRef.current.y = (Math.random() - 0.5) * shakeRef.current.intensity
+    shakeRef.current.x = (fxRandom() - 0.5) * shakeRef.current.intensity
+    shakeRef.current.y = (fxRandom() - 0.5) * shakeRef.current.intensity
     
     // Calculate target based on mode
     let target: CameraTarget

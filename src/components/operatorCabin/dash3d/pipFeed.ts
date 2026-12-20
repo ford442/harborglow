@@ -10,6 +10,7 @@ import {
   pipFrameDue,
   type PipFeedHandle,
 } from '../../../systems/dashboard/dashboardFeed3d'
+import { fxNowMs } from '../../../utils/fx'
 
 // =============================================================================
 // PIP FEED — Stage 2 spike: ONE live 3D picture-in-picture for the dashboard.
@@ -120,11 +121,11 @@ function resolveRoot(): { gl: PipRenderer; scene: THREE.Scene } | null {
 
 /** The cabin can mount before the Canvas has finished creating its renderer. */
 async function waitForRoot(timeoutMs: number): Promise<{ gl: PipRenderer; scene: THREE.Scene }> {
-  const start = performance.now()
+  const start = fxNowMs()
   for (;;) {
     const root = resolveRoot()
     if (root) return root
-    if (performance.now() - start > timeoutMs) throw new Error('dash3d: R3F root / live renderer not available')
+    if (fxNowMs() - start > timeoutMs) throw new Error('dash3d: R3F root / live renderer not available')
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
 }
@@ -248,7 +249,7 @@ export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
   }
 
   function renderOnce(): void {
-    const cpuStart = performance.now()
+    const cpuStart = fxNowMs()
     applyPose(pose as Pose)
 
     const info = gl.info.render
@@ -284,7 +285,7 @@ export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
 
     presented = true
     // CPU time to record + submit this frame (a snapshot below forces a GPU sync, so it is excluded).
-    const cpu = performance.now() - cpuStart
+    const cpu = fxNowMs() - cpuStart
     if (stats.frames === 0) stats.firstFrameCpuMs = cpu
     cpuRing[stats.frames % CPU_SAMPLES] = cpu
     stats.frames++
@@ -306,7 +307,7 @@ export async function createPipFeed(options: PipFeedOptions): Promise<PipFeed> {
 
   const removeEffect = addAfterEffect(() => {
     if (released || !active || pose === null) return
-    const now = performance.now()
+    const now = fxNowMs()
     if (!pipFrameDue(now, lastRenderMs, false, maxFps)) return
     lastRenderMs = now
     try {

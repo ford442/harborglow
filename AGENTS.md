@@ -350,7 +350,7 @@ Root files:
 - `gameStoreTypes.ts` is the single canonical type module; `sliceTypes.ts` enforces action ownership at compile time.
 - Store includes: ships, upgrades, crane kinematics, camera modes, weather, wildlife, harbor events, training progress, reputation, **Harbor Credits wallet** (`harborCredits`), booth tier, time of day, sea events, operation mode (crane/tugboat), tugboat state, wave params, wind state, and attachment system config.
 - Auto-persistence to `localStorage` via `storage_manager.ts` with a debounced save triggered by `.subscribe()`.
-- Save data version: `harborglow-save-v4` (v3 saves migrate `money` → `harborCredits`).
+- Save data: key `harborglow-save-v4`, `SAVE_VERSION` 4. Loads run the migration ladder (`migrations` in `storage_manager.ts`; v3 → v4 merges `money` into `harborCredits`) and the valibot check in `src/schemas/saveGame.ts`. An unreadable save is kept as `harborglow-save-backup-<ts>`, never overwritten. A version bump needs a migration and a fixture — see docs/STORE.md "Save versions".
 - Derived-state selectors (`selectCurrentShip`, `selectShipUpgrades`, `selectUpgradeProgress`, `selectIsShipFullyUpgraded`) are exported as plain functions.
 
 ### 3D Component Patterns

@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // AMBIENT MARINE LIFE SYSTEM — HarborGlow
 // Density-driven, season/time/weather-aware ambient wildlife layer.
@@ -20,6 +19,7 @@ import {
 } from './wildlifeProfiles'
 import { getAudioAnalysisData, type AudioAnalysisData } from './audioVisualSync'
 import { lightingSystem } from './lightingSystem'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 export interface AmbientCreature {
     id: string
@@ -119,7 +119,7 @@ class AmbientMarineLifeSystem {
             active: true,
             targetShipId: shipId,
             targetPosition: [...position],
-            startTime: Date.now(),
+            startTime: wallClockMs(),
             duration
         }
     }
@@ -238,7 +238,7 @@ class AmbientMarineLifeSystem {
         depthRange: [number, number],
         camera?: THREE.Camera
     ): AmbientCreature {
-        const id = `ambient-${species}-${Date.now()}-${Math.random().toString(36).substr(2, 7)}`
+        const id = `ambient-${species}-${wallClockMs()}-${fxRandom().toString(36).substr(2, 7)}`
 
         let x: number
         let z: number
@@ -246,9 +246,9 @@ class AmbientMarineLifeSystem {
 
         if (species === 'kelp_bed') {
             // Kelp grows near the shore side of the dock
-            x = SHORE_BOUNDS.xMin + Math.random() * (SHORE_BOUNDS.xMax - SHORE_BOUNDS.xMin)
-            z = SHORE_BOUNDS.zMin + Math.random() * (SHORE_BOUNDS.zMax - SHORE_BOUNDS.zMin)
-            y = depthRange[0] + Math.random() * (depthRange[1] - depthRange[0])
+            x = SHORE_BOUNDS.xMin + fxRandom() * (SHORE_BOUNDS.xMax - SHORE_BOUNDS.xMin)
+            z = SHORE_BOUNDS.zMin + fxRandom() * (SHORE_BOUNDS.zMax - SHORE_BOUNDS.zMin)
+            y = depthRange[0] + fxRandom() * (depthRange[1] - depthRange[0])
         } else if (camera) {
             // Bias spawn origin toward the camera's view frustum
             const direction = new THREE.Vector3()
@@ -268,8 +268,8 @@ class AmbientMarineLifeSystem {
             const spreadXZ = 70
             const spreadY = isAirborne ? 12 : 8
 
-            x = target.x + (Math.random() - 0.5) * spreadXZ
-            z = target.z + (Math.random() - 0.5) * spreadXZ
+            x = target.x + (fxRandom() - 0.5) * spreadXZ
+            z = target.z + (fxRandom() - 0.5) * spreadXZ
 
             // Keep within world bounds
             x = Math.max(DEFAULT_BOUNDS.xMin, Math.min(DEFAULT_BOUNDS.xMax, x))
@@ -277,21 +277,21 @@ class AmbientMarineLifeSystem {
 
             y = Math.max(
                 depthRange[0],
-                Math.min(depthRange[1], centerY + (Math.random() - 0.5) * spreadY)
+                Math.min(depthRange[1], centerY + (fxRandom() - 0.5) * spreadY)
             )
         } else {
-            x = DEFAULT_BOUNDS.xMin + Math.random() * (DEFAULT_BOUNDS.xMax - DEFAULT_BOUNDS.xMin)
-            z = DEFAULT_BOUNDS.zMin + Math.random() * (DEFAULT_BOUNDS.zMax - DEFAULT_BOUNDS.zMin)
-            y = depthRange[0] + Math.random() * (depthRange[1] - depthRange[0])
+            x = DEFAULT_BOUNDS.xMin + fxRandom() * (DEFAULT_BOUNDS.xMax - DEFAULT_BOUNDS.xMin)
+            z = DEFAULT_BOUNDS.zMin + fxRandom() * (DEFAULT_BOUNDS.zMax - DEFAULT_BOUNDS.zMin)
+            y = depthRange[0] + fxRandom() * (depthRange[1] - depthRange[0])
         }
 
         return {
             id,
             species,
             position: [x, y, z],
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.2 + Math.random() * 0.6,
-            scale: 0.7 + Math.random() * 0.6,
+            phase: fxRandom() * Math.PI * 2,
+            speed: 0.2 + fxRandom() * 0.6,
+            scale: 0.7 + fxRandom() * 0.6,
             disturbance: 0,
             driftVelocity: [0, 0]
         }
@@ -304,7 +304,7 @@ class AmbientMarineLifeSystem {
         showActive: boolean,
         reactivity: number
     ) {
-        const time = Date.now() / 1000
+        const time = wallClockMs() / 1000
         const disturbanceRadius = 15
         const disturbanceStrength = 2.5
         const decay = 1.5 * delta
@@ -321,7 +321,7 @@ class AmbientMarineLifeSystem {
         )
 
         const finaleElapsed = this.finaleState.active
-            ? (Date.now() - this.finaleState.startTime) / 1000
+            ? (wallClockMs() - this.finaleState.startTime) / 1000
             : 0
         const finaleEnvelope = this.finaleState.active
             ? getFinaleConvergenceEnvelope(finaleElapsed, this.finaleState.duration / 1000)

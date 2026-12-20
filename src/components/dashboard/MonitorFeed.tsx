@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useSampledCraneKinematics } from '../../systems/crane/craneKinematics'
+import { fxRandom } from '../../utils/fx'
 
 // =============================================================================
 // MONITOR FEED — Generic CRT monitor wrapper with scanlines, weather VFX,
@@ -40,8 +41,8 @@ export default function MonitorFeed({
     const interval = setInterval(() => {
       const intensity = (loadTension - 30) / 20
       setShake({
-        x: (Math.random() - 0.5) * intensity * 3,
-        y: (Math.random() - 0.5) * intensity * 3,
+        x: (fxRandom() - 0.5) * intensity * 3,
+        y: (fxRandom() - 0.5) * intensity * 3,
       })
     }, 50)
 

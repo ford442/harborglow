@@ -6,6 +6,7 @@ import { lightingSystem } from '../../systems/lightingSystem'
 import { getCraneKinematics } from '../../systems/crane/craneKinematics'
 import { VolumetricLightCone } from '../VolumetricLighting'
 import { buildGodRayMaterial, updateGodRay } from '../../shaders/lightShowNodes'
+import { wallClockMs } from '../../utils/fx'
 
 export function NightDockLights({ lightIntensity }: { lightIntensity: number }) {
     const beatPulse = lightingSystem.getBeatPulse()
@@ -211,7 +212,7 @@ export function SpectatorNightCinematicEffects({
             : undefined
         const enabled = isNight && spectatorState.isActive && !!targetShip
         const beat = lightingSystem.getBeatPulse()
-        const nowSec = Date.now() / 1000
+        const nowSec = wallClockMs() / 1000
 
         const duration = Math.max(1, spectatorState.duration || 10)
         const elapsed = enabled ? Math.max(0, nowSec - spectatorState.startTime / 1000) : 0

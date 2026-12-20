@@ -1,6 +1,6 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 import { encode, decode } from '@msgpack/msgpack'
 import type { ReplayFile } from './sim/replay'
+import { wallClockMs } from '../utils/fx'
 
 export type PacketType = 'hello' | 'input' | 'hash' | 'resync' | 'ping' | 'pong' | 'chat'
 
@@ -28,7 +28,10 @@ export interface InputBody {
 
 export interface HashBody {
     tick: number
+    /** Whole-snapshot hash (`SimHash.total`). */
     fnv: string
+    /** Per-system hashes (`SimHash.bySystem`), so a desync names its system. Absent from older hosts. */
+    bySystem?: Record<string, string>
 }
 
 let seqCounter = 0
@@ -43,7 +46,7 @@ function wrapEnvelope(t: PacketType, body: unknown): Uint8Array {
         v: WIRE_VERSION,
         t,
         seq: nextSeq(),
-        ts: Date.now(),
+        ts: wallClockMs(),
         body,
     }
     return encode(envelope)
@@ -74,7 +77,7 @@ export function encodePong(pingTs: number): Uint8Array {
 }
 
 export function encodeChat(text: string, sender: string): Uint8Array {
-    return wrapEnvelope('chat', { text, sender, ts: Date.now() })
+    return wrapEnvelope('chat', { text, sender, ts: wallClockMs() })
 }
 
 export function decodePacket(bytes: Uint8Array): WireEnvelope {
@@ -106,7 +109,17 @@ export function decodeHashPacket(bytes: Uint8Array): HashBody {
     if (envelope.t !== 'hash') {
         throw new Error(`Not a hash packet: ${envelope.t}`)
     }
-    return envelope.body as HashBody
+    const body = envelope.body as HashBody
+    // Peer input: keep bySystem only if it is a flat { id: hash } map.
+    const bySystem = body.bySystem
+    if (
+        bySystem !== undefined &&
+        (bySystem === null || typeof bySystem !== 'object' || Array.isArray(bySystem) ||
+            Object.values(bySystem).some((h) => typeof h !== 'string'))
+    ) {
+        return { tick: body.tick, fnv: body.fnv }
+    }
+    return body
 }
 
 export function decodeChatPacket(bytes: Uint8Array): { text: string; sender: string; ts: number } {

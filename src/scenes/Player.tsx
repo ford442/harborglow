@@ -6,6 +6,7 @@ import { RigidBody } from './physics/SafeRigidBody'
 import * as THREE from 'three'
 import { Instrument } from '../systems/audio/voices'
 import { useGameStore } from '../store/useGameStore'
+import { fxRandom } from '../utils/fx'
 
 type WalkingControls = 'forward' | 'backward' | 'left' | 'right' | 'jump' | 'sprint'
 
@@ -149,7 +150,7 @@ export default function Player() {
                 try {
                     const synth = getFootSynth()
                     // Slight pitch variation for natural feel
-                    const note = Math.random() > 0.5 ? 'C1' : 'A0'
+                    const note = fxRandom() > 0.5 ? 'C1' : 'A0'
                     synth.play(note, '32n')
                 } catch {
                     // Ignore audio errors (e.g., context not started)

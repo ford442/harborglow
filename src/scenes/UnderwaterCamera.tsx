@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import { SHIPS } from '../ships/registry'
 import { useAudioVisualSync } from '../systems/audioVisualSyncHooks'
+import { fxRandom, wallClockMs } from '../utils/fx'
 
 // =============================================================================
 // UNDERWATER CAMERA SYSTEM
@@ -57,31 +58,31 @@ export default function UnderwaterCamera({ intensity = 1 }: UnderwaterCameraProp
     const spawnTypes: MarineLife['type'][] = ['plankton', 'jellyfish', 'bubbles']
     
     // Rare spawns
-    if (Math.random() < 0.001 * intensity) spawnTypes.push('whale')
-    if (Math.random() < 0.002 * intensity) spawnTypes.push('shark')
+    if (fxRandom() < 0.001 * intensity) spawnTypes.push('whale')
+    if (fxRandom() < 0.002 * intensity) spawnTypes.push('shark')
     
-    const type = spawnTypes[Math.floor(Math.random() * spawnTypes.length)]
+    const type = spawnTypes[Math.floor(fxRandom() * spawnTypes.length)]
     
     // Spawn position - random area around dock
-    const angle = Math.random() * Math.PI * 2
-    const radius = 10 + Math.random() * 40
+    const angle = fxRandom() * Math.PI * 2
+    const radius = 10 + fxRandom() * 40
     const x = Math.cos(angle) * radius
     const z = Math.sin(angle) * radius
     
     const life: MarineLife = {
-      id: `marine_${Date.now()}_${Math.random()}`,
+      id: `marine_${wallClockMs()}_${fxRandom()}`,
       type,
-      position: new THREE.Vector3(x, -8 - Math.random() * 10, z),
+      position: new THREE.Vector3(x, -8 - fxRandom() * 10, z),
       velocity: new THREE.Vector3(
-        (Math.random() - 0.5) * 0.2,
-        type === 'bubbles' ? 0.3 + Math.random() * 0.3 : (Math.random() - 0.5) * 0.05,
-        (Math.random() - 0.5) * 0.2
+        (fxRandom() - 0.5) * 0.2,
+        type === 'bubbles' ? 0.3 + fxRandom() * 0.3 : (fxRandom() - 0.5) * 0.05,
+        (fxRandom() - 0.5) * 0.2
       ),
-      size: type === 'whale' ? 8 : type === 'shark' ? 3 : type === 'jellyfish' ? 1.5 : 0.1 + Math.random() * 0.2,
+      size: type === 'whale' ? 8 : type === 'shark' ? 3 : type === 'jellyfish' ? 1.5 : 0.1 + fxRandom() * 0.2,
       life: 0,
-      maxLife: type === 'whale' || type === 'shark' ? 20 : 10 + Math.random() * 10,
+      maxLife: type === 'whale' || type === 'shark' ? 20 : 10 + fxRandom() * 10,
       color: new THREE.Color().setHSL(
-        type === 'jellyfish' ? 0.8 + Math.random() * 0.2 : 0.5 + Math.random() * 0.3,
+        type === 'jellyfish' ? 0.8 + fxRandom() * 0.2 : 0.5 + fxRandom() * 0.3,
         0.8,
         type === 'plankton' ? 0.95 : 0.5
       )
@@ -97,7 +98,7 @@ export default function UnderwaterCamera({ intensity = 1 }: UnderwaterCameraProp
     // Spawn new marine life
     if (marineLifeRef.current.length < 250 * intensity) {
       for (let i = 0; i < 3; i++) {
-        if (Math.random() < 0.3 * intensity) spawnMarineLife()
+        if (fxRandom() < 0.3 * intensity) spawnMarineLife()
       }
     }
     
@@ -461,9 +462,9 @@ function LargeCreature(props: MarineLife) {
         <pointLight
           key={i}
           position={[
-            (Math.random() - 0.5) * props.size,
-            (Math.random() - 0.5) * props.size * 0.3,
-            (Math.random() - 0.5) * props.size * 0.5
+            (fxRandom() - 0.5) * props.size,
+            (fxRandom() - 0.5) * props.size * 0.3,
+            (fxRandom() - 0.5) * props.size * 0.5
           ]}
           intensity={0.5}
           distance={10}

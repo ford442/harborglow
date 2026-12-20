@@ -12,6 +12,8 @@ import { useGameStore, ShipType } from '../store/useGameStore'
 import { ProceduralShip } from './ProceduralShip'
 import { stormSystem, windVectorLengthSq } from '../systems/StormSystem'
 import { waveSystem } from '../systems/WaveSystem'
+import { fxRandom } from '../utils/fx'
+import { simNoise } from '../systems/sim/noise'
 
 // =============================================================================
 // CONSTANTS
@@ -71,12 +73,12 @@ function SmokeParticles({ position, intensity }: { position: [number, number, nu
     const pos = new Float32Array(count * 3)
     const vel = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 2
-      pos[i * 3 + 1] = Math.random() * 3
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 2
-      vel[i * 3] = (Math.random() - 0.5) * 0.3
-      vel[i * 3 + 1] = 0.5 + Math.random() * 1.5
-      vel[i * 3 + 2] = (Math.random() - 0.5) * 0.3
+      pos[i * 3] = (fxRandom() - 0.5) * 2
+      pos[i * 3 + 1] = fxRandom() * 3
+      pos[i * 3 + 2] = (fxRandom() - 0.5) * 2
+      vel[i * 3] = (fxRandom() - 0.5) * 0.3
+      vel[i * 3 + 1] = 0.5 + fxRandom() * 1.5
+      vel[i * 3 + 2] = (fxRandom() - 0.5) * 0.3
     }
     return { positions: pos, velocities: vel }
   }, [])
@@ -89,9 +91,9 @@ function SmokeParticles({ position, intensity }: { position: [number, number, nu
       posArray[i * 3 + 1] += velocities[i * 3 + 1] * delta
       posArray[i * 3 + 2] += velocities[i * 3 + 2] * delta
       if (posArray[i * 3 + 1] > 8) {
-        posArray[i * 3] = (Math.random() - 0.5) * 2
+        posArray[i * 3] = (fxRandom() - 0.5) * 2
         posArray[i * 3 + 1] = 0
-        posArray[i * 3 + 2] = (Math.random() - 0.5) * 2
+        posArray[i * 3 + 2] = (fxRandom() - 0.5) * 2
       }
     }
     pointsRef.current.geometry.attributes.position.needsUpdate = true
@@ -239,7 +241,8 @@ export default function DistressedShip({
 
     // --- Storm buoyancy chaos ---
     if (stormInt > 0) {
-      const chaosForce = (Math.random() - 0.5) * stormInt * 20 * delta
+      // Storm chaos from the sim tick: deterministic, and draws nothing from the sim RNG.
+      const chaosForce = simNoise(1) * stormInt * 20 * delta
       rb.applyImpulse({ x: 0, y: chaosForce, z: 0 }, true)
     }
 

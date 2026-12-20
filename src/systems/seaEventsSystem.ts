@@ -368,6 +368,14 @@ class SeaEventsSystem {
         return Math.max(0, this.currentEvent.duration - elapsed)
     }
 
+    /** Determinism hash view: the active event and the spawn timer. */
+    snapshot(): { event: string | null; timer: number } {
+        return {
+            event: this.currentEvent ? `${this.currentEvent.type}:${this.currentEvent.id}` : null,
+            timer: Math.round(this.eventTimer * 1e4) / 1e4,
+        }
+    }
+
     reset() {
         this.currentEvent = null
         this.eventTimer = 0

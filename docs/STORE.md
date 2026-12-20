@@ -60,6 +60,33 @@ subscription handles the rest.
 Saves are debounced 500 ms (`scheduleSave` in `gameStoreTypes.ts`), so a burst of
 actions produces one write.
 
+### Save versions and the migration ladder
+
+`src/utils/storage_manager.ts` owns the on-disk format.
+
+- The key is fixed (`harborglow-save-v4`); the version lives in
+  `_meta.version`. Older builds' keys (`harborglow-save-v3`) are read, never
+  written.
+- `migrations[n]` turns a version-n save into version n+1. `readSave()` runs
+  them in order from the save's version to `SAVE_VERSION`, then checks the
+  result against the valibot schema in `src/schemas/saveGame.ts`. That schema
+  is the one valibot module imported statically (the save is read
+  synchronously at boot); it rejects only structural breakage and leaves
+  defaulting to `loadSavedState`.
+- A save that cannot be loaded (bad JSON, missing or newer version, a gap or
+  throw in the ladder, wrong shape) is copied verbatim to
+  `harborglow-save-backup-<ts>` and the main menu tells the player where it
+  is. Autosave and New Game may replace the original only once that copy has
+  been written and read back; if storage refuses the copy, the original is
+  left untouched and nothing is written over it. A save that is migrated is
+  backed up the same way before the first write.
+
+**Bumping the version:** add the field(s), bump `SAVE_VERSION`, add
+`migrations[SAVE_VERSION - 1]`, and add
+`src/utils/__tests__/fixtures/save-v<new>.json` (a real save at the new
+version). `saveLadder.test.ts` fails if a version between the oldest
+supported one and the current one has no fixture or no migration.
+
 ### Persisted vs ephemeral
 
 `getSerializableState()` (`gameStoreTypes.ts`) is the authoritative projection —

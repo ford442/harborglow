@@ -6,6 +6,7 @@
 import { useRef, useMemo, useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { fxNowMs } from '../utils/fx'
 
 interface MagicalInstallFlashProps {
   position: [number, number, number]
@@ -26,7 +27,7 @@ export default function MagicalInstallFlash({
 
   useEffect(() => {
     if (active) {
-      startTimeRef.current = performance.now()
+      startTimeRef.current = fxNowMs()
       setAlive(true)
     }
   }, [active])
@@ -34,7 +35,7 @@ export default function MagicalInstallFlash({
   useFrame(() => {
     if (!meshRef.current || !alive) return
 
-    const age = (performance.now() - startTimeRef.current) / 1000
+    const age = (fxNowMs() - startTimeRef.current) / 1000
     const duration = 0.3
 
     if (age >= duration) {

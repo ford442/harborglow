@@ -12,6 +12,7 @@ import {
   setRigFlare,
   type RigFlareEntry,
 } from './rigPolish'
+import { fxRandom } from '../../utils/fx'
 
 const _camDelta = new THREE.Vector3()
 const _lastCam = new THREE.Vector3()
@@ -168,10 +169,10 @@ export function RigMicroGlint({ color, powerRef, seed = 0.5 }: RigMicroGlintProp
     const camSpeed = _camDelta.length() / Math.max(delta, 0.001)
 
     cooldownRef.current = Math.max(0, cooldownRef.current - delta)
-    if (camSpeed > 2.5 && cooldownRef.current <= 0 && powerRef.current > 0.35 && Math.random() < 0.02 * scales.glints * (seed + 0.5)) {
+    if (camSpeed > 2.5 && cooldownRef.current <= 0 && powerRef.current > 0.35 && fxRandom() < 0.02 * scales.glints * (seed + 0.5)) {
       cooldownRef.current = 0.35 + seed * 0.4
       mat.opacity = 0.85 * powerRef.current * scales.glints
-      mesh.rotation.z = Math.random() * Math.PI
+      mesh.rotation.z = fxRandom() * Math.PI
     } else {
       mat.opacity = THREE.MathUtils.lerp(mat.opacity, 0, delta * 8)
     }

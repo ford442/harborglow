@@ -1,106 +1,79 @@
-import { stormSystem } from '../StormSystem'
-import { waveSystem } from '../WaveSystem'
-import { timeSystem } from '../timeSystem'
-import { moonSystem } from '../moonSystem'
-import { weatherSystem } from '../weatherSystem'
-import { trafficSystem } from '../trafficSystem'
-import { wildlifeSystem } from '../wildlifeSystem'
-import { harborEventSystem } from '../eventSystem/HarborEventSystem'
-import { dynamicEventSystem } from '../dynamicEventSystem'
-import { useGameStore } from '../../store/useGameStore'
-import { getCraneKinematics } from '../crane/craneKinematics'
+import { systemRegistry } from '../bootstrap/SystemRegistry'
+import { ensureMainSceneSystemsRegistered } from '../bootstrap/mainSceneSystems'
 import { getSim } from './SimContext'
-import { iceFieldSystem } from '../ice/IceFieldSystem'
-import { performanceSnapshot } from '../lightShows/performLog'
 
-function round(value: number, digits = 5): number {
+// =============================================================================
+// SIM HASH — the state of every `sim` entry in the system registry, hashed as a
+// whole (`total`) and per system (`bySystem`) so a desync names its source.
+// Nothing here lists systems: register one with category 'sim' and it is
+// hashed (docs/systems/DETERMINISM.md).
+// =============================================================================
+
+/** Key of the scheduler's own state (tick, sim time, RNG) in snapshots and `bySystem`. */
+export const CLOCK_HASH_KEY = 'clock'
+
+export interface SimHash {
+  /** Hash of the whole snapshot — what multiplayer and share links compare. */
+  total: string
+  /** Hash of each system's part, in registry order, `clock` first. */
+  bySystem: Record<string, string>
+}
+
+function round(value: number, digits: number): number {
   const scale = 10 ** digits
   return Math.round(value * scale) / scale
 }
 
-/** Canonical snapshot of the deterministic sim core for hashing / replay checks. */
+/** Canonical snapshot of the deterministic sim core: `{ clock, ...systemRegistry.snapshotAll() }`. */
 export function captureSimSnapshot(): Record<string, unknown> {
+  ensureMainSceneSystemsRegistered()
   const sim = getSim()
-  const store = useGameStore.getState()
-  const cranePose = getCraneKinematics()
-  const storm = stormSystem.getState()
-  const waves = waveSystem.getState()
-  const time = timeSystem.getState()
-  const moon = moonSystem.getState()
-  const weather = weatherSystem.getState()
-  const traffic = trafficSystem.getQueue()
   return {
-    tick: sim.tick,
-    simTime: round(sim.simTime, 6),
-    rng: sim.rng.getState(),
-    time: {
-      gameTime: round(time.gameTime, 6),
-      dayNumber: time.dayNumber,
-      phase: time.currentPhase,
+    [CLOCK_HASH_KEY]: {
+      tick: sim.tick,
+      simTime: round(sim.simTime, 6),
+      rng: sim.rng.getState(),
     },
-    moon: {
-      lunarDay: round(moon.lunarDay, 6),
-      phase: moon.phase,
-    },
-    waves: {
-      time: round(waves.time, 6),
-      stormIntensity: round(waves.stormIntensity, 6),
-    },
-    storm: {
-      active: storm.active,
-      intensity: round(storm.intensity, 6),
-      elapsed: round(storm.elapsed, 6),
-      windDirection: round(storm.windDirection, 6),
-      rainDensity: round(storm.rainDensity, 6),
-    },
-    weather: {
-      type: weather.type,
-      intensity: round(weather.intensity, 6),
-      duration: round(weather.duration, 6),
-      windSpeed: round(weather.windSpeed, 6),
-    },
-    traffic: traffic.ships.map((ship) => ship.id),
-    wildlife: wildlifeSystem.snapshotIds(),
-    events: harborEventSystem.snapshotIds(),
-    dynamic: dynamicEventSystem.snapshotIds(),
-    crane: {
-      x: round(cranePose.spreaderPos.x, 4),
-      y: round(cranePose.spreaderPos.y, 4),
-      z: round(cranePose.spreaderPos.z, 4),
-      rot: round(cranePose.spreaderRotation, 4),
-      depth: round(cranePose.cableDepth, 4),
-      trolley: round(cranePose.trolleyPosition, 4),
-      twistlock: store.twistlockEngaged,
-    },
-    ice: (() => {
-      const ice = iceFieldSystem.snapshot()
-      return {
-        active: ice.active,
-        seed: ice.seed,
-        concentration: round(ice.concentration, 5),
-        clientProgress: round(ice.clientProgress, 5),
-        clientX: round(ice.clientX, 4),
-        clientZ: round(ice.clientZ, 4),
-        grounded: ice.grounded,
-        docked: ice.docked,
-        breakerDamage: round(ice.breakerDamage, 4),
-        health: ice.health,
-      }
-    })(),
-    performance: performanceSnapshot(),
-    ships: [...store.ships.map((s) => s.id)].sort(),
-    upgrades: store.installedUpgrades
-      .map((u) => `${u.shipId}:${u.partName}`)
-      .sort(),
+    ...systemRegistry.snapshotAll(),
   }
 }
 
-export function hashSimSnapshot(snapshot: Record<string, unknown> = captureSimSnapshot()): string {
-  const json = JSON.stringify(snapshot)
+function fnv1a(text: string): string {
   let hash = 2166136261
-  for (let i = 0; i < json.length; i++) {
-    hash ^= json.charCodeAt(i)
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
     hash = Math.imul(hash, 16777619)
   }
   return (hash >>> 0).toString(16).padStart(8, '0')
+}
+
+/** 8-hex FNV-1a of the whole snapshot. */
+export function hashSimSnapshot(snapshot: Record<string, unknown> = captureSimSnapshot()): string {
+  return fnv1a(JSON.stringify(snapshot))
+}
+
+/** `{ total, bySystem }` for one snapshot. */
+export function hashSimState(snapshot: Record<string, unknown> = captureSimSnapshot()): SimHash {
+  const bySystem: Record<string, string> = {}
+  for (const [id, part] of Object.entries(snapshot)) {
+    bySystem[id] = fnv1a(JSON.stringify(part) ?? 'undefined')
+  }
+  return { total: hashSimSnapshot(snapshot), bySystem }
+}
+
+/**
+ * First system (in `local`'s order) whose hash differs from `remote`, or that
+ * only one side has. null when every shared system matches.
+ */
+export function firstDivergingSystem(
+  local: Record<string, string>,
+  remote: Record<string, string>,
+): string | null {
+  for (const [id, hash] of Object.entries(local)) {
+    if (remote[id] !== hash) return id
+  }
+  for (const id of Object.keys(remote)) {
+    if (!(id in local)) return id
+  }
+  return null
 }

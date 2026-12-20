@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { clearSave, loadGameState, migrateV3, saveGameState } from '../storage_manager'
+import { clearSave, loadGameState, migrateV3, resetSaveSessionForTests, saveGameState } from '../storage_manager'
 import type { GameState } from '../storage_manager'
 
 const V4_KEY = 'harborglow-save-v4'
@@ -32,6 +32,7 @@ function writeV3(payload: Partial<GameState> & { economyData?: string }) {
 describe('save v3 → v4 migration', () => {
   beforeEach(() => {
     installLocalStorage()
+    resetSaveSessionForTests()
   })
 
   it('writes new saves under the v4 key and version', () => {

@@ -1,6 +1,6 @@
-/* eslint-disable no-restricted-syntax -- audio scheduling uses wall/audio time; see docs/systems/DETERMINISM.md */
 import { AudioRuntime, VoiceEnvelope, audioRuntime } from './AudioRuntime'
 import { noteValueToBeats, transport } from './transport'
+import { fxNowMs } from '../../utils/fx'
 
 // =============================================================================
 // VOICES
@@ -59,7 +59,7 @@ export function isAudioRunning(): boolean {
 
 /** Audio-thread time in seconds (for UI timing only — never sim state). */
 export function audioNow(): number {
-  return audioRuntime.context?.currentTime ?? performance.now() / 1000
+  return audioRuntime.context?.currentTime ?? fxNowMs() / 1000
 }
 
 export function setMasterMuted(muted: boolean): void {

@@ -12,6 +12,7 @@ import { recordHostInput } from '../../systems/sim/hostInput'
 import { lightingSystem } from '../../systems/lightingSystem'
 import { cueFromJoystick } from '../../systems/lightShows/perform'
 import { firePerformCue } from '../../systems/lightShows/firePerformCue'
+import { fxRandom } from '../../utils/fx'
 
 export interface JoystickState {
   active: boolean
@@ -97,8 +98,8 @@ export function useCranePhysics(isArctic: boolean): UseCranePhysicsResult {
       if (isArctic && loadTension > 30) {
         const intensity = (loadTension - 30) / 20
         setShake({
-          x: (Math.random() - 0.5) * intensity * 4,
-          y: (Math.random() - 0.5) * intensity * 4,
+          x: (fxRandom() - 0.5) * intensity * 4,
+          y: (fxRandom() - 0.5) * intensity * 4,
         })
       } else {
         setShake({ x: 0, y: 0 })

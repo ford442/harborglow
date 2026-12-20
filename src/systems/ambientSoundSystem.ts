@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // AMBIENT SOUND SYSTEM - HarborGlow
 // Dynamic environmental audio that changes with time of day
@@ -8,6 +7,7 @@
 import { Drone, Instrument, unlockAudio } from './audio/voices'
 import { timeSystem } from './timeSystem'
 import { useGameStore } from '../store/useGameStore'
+import { fxRandom } from '../utils/fx'
 
 // =============================================================================
 // CONFIGURATION
@@ -289,7 +289,7 @@ function updateBirdActivity(intensity: number) {
   
   // Schedule random bird calls
   const scheduleBird = () => {
-    const delay = (10 + Math.random() * 30) / intensity * 1000
+    const delay = (10 + fxRandom() * 30) / intensity * 1000
     
     birdInterval = setTimeout(() => {
       playBirdCall()
@@ -430,7 +430,7 @@ export async function playRadioChatter(chatterType?: RadioChatter['type']) {
     pool = RADIO_CHATTERS.filter(c => c.type === chatterType)
   }
   
-  const chatter = pool[Math.floor(Math.random() * pool.length)]
+  const chatter = pool[Math.floor(fxRandom() * pool.length)]
   if (!chatter) return
   
   // Radio squelch sound
@@ -449,7 +449,7 @@ export async function playRadioChatter(chatterType?: RadioChatter['type']) {
 
 export function startRadioChatterLoop(intervalSeconds: number = 45) {
   const loop = setInterval(() => {
-    if (Math.random() < 0.7) { // 70% chance each interval
+    if (fxRandom() < 0.7) { // 70% chance each interval
       playRadioChatter()
     }
   }, intervalSeconds * 1000)

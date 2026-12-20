@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- wall-clock / audio / network; see docs/systems/DETERMINISM.md */
 // =============================================================================
 // TUGBOAT SOUND SYSTEM — HarborGlow
 // Dedicated audio identity for tugboat mode:
@@ -15,6 +14,7 @@
 
 import { Drone, Instrument, isAudioRunning, unlockAudio } from './audio/voices'
 import { useGameStore } from '../store/useGameStore'
+import { fxRandom } from '../utils/fx'
 
 // -------------------------------------------------------------------------
 // TUNING CONSTANTS
@@ -307,13 +307,13 @@ class TugboatSoundSystem {
     if (!this.radioNoise) return
 
     // Brief burst of VHF static — multiple short hits simulate signal fragments
-    const burstCount = 1 + Math.floor(Math.random() * 3)
+    const burstCount = 1 + Math.floor(fxRandom() * 3)
     const baseVol = TUG_AUDIO_CONFIG.masterVolume + TUG_AUDIO_CONFIG.radioVolume + this.masterVolumeOffset
-    this.radioNoise.volumeDb = baseVol + (Math.random() - 0.5) * 4
+    this.radioNoise.volumeDb = baseVol + (fxRandom() - 0.5) * 4
 
     for (let i = 0; i < burstCount; i++) {
-      const delay = i * (0.06 + Math.random() * 0.08)
-      const dur = 0.04 + Math.random() * 0.09
+      const delay = i * (0.06 + fxRandom() * 0.08)
+      const dur = 0.04 + fxRandom() * 0.09
       // ~1.9 kHz: the old bandpass centre
       this.radioNoise.play(1900, dur, { delay })
     }
@@ -326,12 +326,12 @@ class TugboatSoundSystem {
       TUG_AUDIO_CONFIG.masterVolume + TUG_AUDIO_CONFIG.motifVolume + this.masterVolumeOffset + this._duckOffset()
 
     // Randomly play a 2-5 note subset of the full motif for variety
-    const startIdx = Math.floor(Math.random() * (NIGHT_WATCH_MOTIF.length - 2))
-    const endIdx = startIdx + 2 + Math.floor(Math.random() * 3)
+    const startIdx = Math.floor(fxRandom() * (NIGHT_WATCH_MOTIF.length - 2))
+    const endIdx = startIdx + 2 + Math.floor(fxRandom() * 3)
     const phrase = NIGHT_WATCH_MOTIF.slice(startIdx, Math.min(endIdx, NIGHT_WATCH_MOTIF.length))
 
     for (const [note, offset] of phrase) {
-      const dur = 0.8 + Math.random() * 0.5
+      const dur = 0.8 + fxRandom() * 0.5
       this.motifSynth.play(note, dur, { delay: offset })
     }
   }
@@ -356,7 +356,7 @@ class TugboatSoundSystem {
   }
 
   private _randomInterval(min: number, max: number): number {
-    return min + Math.random() * (max - min)
+    return min + fxRandom() * (max - min)
   }
 }
 

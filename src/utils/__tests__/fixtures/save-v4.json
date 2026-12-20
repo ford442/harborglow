@@ -1,0 +1,49 @@
+{
+  "ships": [
+    {
+      "id": "ship-7",
+      "type": "container",
+      "modelName": "Pacific Stack",
+      "position": [0, 0, -18],
+      "length": 80,
+      "isDocked": true
+    }
+  ],
+  "craneUpgrades": [
+    { "shipId": "ship-7", "partName": "gantry", "installed": true }
+  ],
+  "musicEnabled": true,
+  "bpm": 124,
+  "lyricsSize": 28,
+  "lightIntensity": 1.5,
+  "timeOfDay": 19,
+  "cameraMode": "crane-cockpit",
+  "weather": "clear",
+  "weatherIntensity": 0.5,
+  "dashboardPresets": { "crane": "crane-cockpit" },
+  "dashboardLayout": { "mode": "quad", "order": ["crane", "hook", "drone", "underwater"] },
+  "dashboardFollow": { "drone": true },
+  "operationMode": "tugboat",
+  "tugboatState": {
+    "position": [12, 0.5, 4],
+    "velocity": [0.2, 0, 0],
+    "throttle": 0.3,
+    "steering": -0.1,
+    "heading": 0.25
+  },
+  "tugboatDockedCount": 5,
+  "tugboatWinTriggered": false,
+  "salvageContracts": [],
+  "salvageSuccessfulTows": 1,
+  "tugboatCareerStats": { "totalTonsAssisted": 42000, "cleanTows": 2, "nightRescues": 1, "iceEscorts": 0 },
+  "tugboatUpgrades": { "heavy_tow_winch": true },
+  "boothTier": 3,
+  "waveParams": { "amplitude": 1, "speed": 1, "chaos": 0 },
+  "harborCredits": 1234,
+  "unlockedShopItems": ["neonPack"],
+  "economyData": "{\"state\":{\"harborCredits\":0},\"upgradeLevels\":[]}",
+  "season": "winter",
+  "wildlifeDensity": 0.6,
+  "enableMarineLife": true,
+  "_meta": { "version": "4.0", "savedAt": "2026-09-27T00:00:00.000Z", "type": "game" }
+}

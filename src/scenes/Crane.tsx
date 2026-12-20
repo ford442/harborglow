@@ -16,6 +16,7 @@ import { craneCableWorldEndpoints, getCraneKinematics } from '../systems/crane/c
 import { spreaderNearAttachment } from '../systems/cranePhysics'
 import { lightingSystem } from '../systems/lightingSystem'
 import { getLookDevSettings } from '../utils/lookDevControls'
+import { wallClockMs } from '../utils/fx'
 
 export default function Crane() {
     const craneRef = useRef<THREE.Group>(null)
@@ -76,7 +77,7 @@ export default function Crane() {
         const beatPulse = lightingSystem.getBeatPulse()
         const harborShowActive = lightingSystem.isShowActive() || Array.from(musicPlaying.values()).some(Boolean)
         const pulseBoost = harborShowActive ? 1 + beatPulse * 0.45 : 1
-        const installAgeMs = lastInstallation ? Date.now() - lastInstallation.timestamp : Number.POSITIVE_INFINITY
+        const installAgeMs = lastInstallation ? wallClockMs() - lastInstallation.timestamp : Number.POSITIVE_INFINITY
         const installBoost = installAgeMs < 1600 ? 1 - (installAgeMs / 1600) : 0
         const loweredHookBoost = 1 + Math.max(0, (8 - spreaderPos.y) * 0.08)
         const sharedNight = lightIntensity * baseNight * pulseBoost
@@ -260,8 +261,8 @@ export default function Crane() {
                             twistlockEngaged={twistlockEngaged}
                             nearAttachment={nearAttachment}
                             installBoost={
-                                lastInstallation && Date.now() - lastInstallation.timestamp < 1600
-                                    ? 1 - ((Date.now() - lastInstallation.timestamp) / 1600)
+                                lastInstallation && wallClockMs() - lastInstallation.timestamp < 1600
+                                    ? 1 - ((wallClockMs() - lastInstallation.timestamp) / 1600)
                                     : 0
                             }
                             lightIntensity={lightIntensity}
