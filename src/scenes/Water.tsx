@@ -9,6 +9,7 @@ import { MeshStandardNodeMaterial } from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
 import { useGameStore } from '../store/useGameStore'
+import { SHIPS, SHIP_TYPES } from '../ships/registry'
 import { getCraneKinematics } from '../systems/crane/craneKinematics'
 import { waveSystem } from '../systems/WaveSystem'
 import { tugboatWakeState } from '../systems/TugboatWakeSystem'
@@ -46,20 +47,12 @@ const DOCK_COOL = new THREE.Color('#38b6ff')
 const SPREADER_LIGHT = new THREE.Color('#ffd99a')
 const TANKER_FLARE = new THREE.Color('#ff7f35')
 const SHIP_LIGHT_DEFAULT = new THREE.Color('#a5ceff')
-export const SHIP_LIGHT_COLORS: Record<string, THREE.Color> = Object.fromEntries(
-  Object.entries({
-    cruise: '#ffc27d',
-    container: '#66d7ff',
-    tanker: '#ff9c4f',
-    bulk: '#e6b87f',
-    lng: '#7bd6ff',
-    roro: '#ff9e6e',
-    research: '#87bbff',
-    droneship: '#a3d8ff',
-    ferry: '#9dd9ff',
-    trawler: '#d8b07a',
-    horizon: '#95beff',
-  }).map(([type, hex]) => [type, new THREE.Color(hex)]),
+// Deck-light tint per ship type (each definition's model.waterLightColor).
+const SHIP_LIGHT_COLORS: { [type: string]: THREE.Color | undefined } = Object.fromEntries(
+  SHIP_TYPES.flatMap((type) => {
+    const hex = SHIPS[type].model.waterLightColor
+    return hex ? [[type, new THREE.Color(hex)]] : []
+  }),
 )
 const byScoreDesc = (a: LightSlot, b: LightSlot) => b.score - a.score
 

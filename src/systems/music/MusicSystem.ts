@@ -1,8 +1,8 @@
-import type { ShipType } from '../../store/gameStoreTypes'
-import { getBandInfo, BandInfo } from './musicTracks'
-import { getLyrics, LyricEntry } from './lyrics'
+import { SHIPS, SHIP_TYPES, type ShipType } from '../../ships/registry'
+import { getShipContent, loadShipContent } from '../../ships/content'
+import type { BandInfo, LyricEntry, Song } from '../../ships/types'
 import { createSynthChain, SynthChainConfig } from './musicSynthChains'
-import { AcousticSpace, DEFAULT_DELAY_MIX, audioRuntime } from '../audio/AudioRuntime'
+import { DEFAULT_DELAY_MIX, audioRuntime } from '../audio/AudioRuntime'
 import { positionToBeats, scheduleLoop, scheduleSequence, transport } from '../audio/transport'
 import { unlockAudio } from '../audio/voices'
 
@@ -12,45 +12,6 @@ import { unlockAudio } from '../audio/voices'
 // time, with lyrics keyed to transport beats.
 // =============================================================================
 
-// Local exhaustive list — cannot import SHIP_TYPES at module init (musicSystem
-// is constructed while gameStoreTypes is still evaluating a circular import).
-const MUSIC_SHIP_TYPES = Object.keys({
-    cruise: true,
-    container: true,
-    tanker: true,
-    bulk: true,
-    lng: true,
-    roro: true,
-    research: true,
-    droneship: true,
-    ferry: true,
-    trawler: true,
-    horizon: true,
-    fireboat: true,
-    icebreaker: true,
-} satisfies Record<ShipType, true>) as ShipType[]
-
-export const BPM_BY_SHIP: Record<ShipType, number> = {
-    cruise: 120, container: 128, tanker: 140, bulk: 135, lng: 118,
-    roro: 125, research: 110, droneship: 105, ferry: 115, trawler: 95, horizon: 100, fireboat: 152, icebreaker: 108
-}
-
-export const ROOM_BY_SHIP: Record<ShipType, AcousticSpace> = {
-    cruise: 'ship-hall',
-    container: 'cargo-hold',
-    tanker: 'tanker-hold',
-    bulk: 'cargo-hold',
-    lng: 'ship-hall',
-    roro: 'cargo-hold',
-    research: 'ship-hall',
-    droneship: 'ship-hall',
-    ferry: 'cargo-hold',
-    trawler: 'cargo-hold',
-    horizon: 'ship-hall',
-    fireboat: 'crane-cab',
-    icebreaker: 'tanker-hold',
-}
-
 /** Bus effects a track may set; cleared when music stops (the room is left to the scene). */
 const DRY_MUSIC_BUS = {
     distortion: 0, bitDepth: 24, delaySeconds: 0, delayFeedback: 0, delayMix: DEFAULT_DELAY_MIX, chorusDepth: 0,
@@ -58,18 +19,13 @@ const DRY_MUSIC_BUS = {
 
 const CLIMAX_SECONDS = 5
 
-// "Ocean Symphony" progression — the harbor theme every ship currently plays.
-export const THEME_CHORDS = [
-    { beat: 0, notes: ['C4', 'E4', 'G4', 'B4'] },
-    { beat: 4, notes: ['F4', 'A4', 'C5', 'E5'] },
-    { beat: 8, notes: ['G4', 'B4', 'D5', 'F5'] },
-    { beat: 12, notes: ['C4', 'E4', 'G4', 'C5'] },
-]
-export const THEME_BASS = ['C2', 'C2', 'F2', 'G2']
+// Every ship without its own song plays the cruise liner's ("Ocean Symphony"),
+// on the cruise instruments, until per-ship songs land (#295).
+const HARBOR_THEME_SHIP: ShipType = 'cruise'
 
 class MusicSystem {
     private synthChains: Map<ShipType, SynthChainConfig> = new Map()
-    private lyrics: Map<ShipType, LyricEntry[]> = new Map()
+    private lyrics: Map<ShipType, readonly LyricEntry[]> = new Map()
     private currentLyricIndex: Map<ShipType, number> = new Map()
     private scheduledEvents: number[] = []
     private currentShip: ShipType | null = null
@@ -80,8 +36,8 @@ class MusicSystem {
     }
 
     private initializeLyrics() {
-        MUSIC_SHIP_TYPES.forEach(shipType => {
-            this.lyrics.set(shipType, getLyrics(shipType))
+        SHIP_TYPES.forEach(shipType => {
+            this.lyrics.set(shipType, SHIPS[shipType].audio.lyrics)
             this.currentLyricIndex.set(shipType, 0)
         })
     }
@@ -91,22 +47,23 @@ class MusicSystem {
 
         await unlockAudio()
 
-        MUSIC_SHIP_TYPES.forEach(shipType => {
+        SHIP_TYPES.forEach(shipType => {
             this.synthChains.set(shipType, createSynthChain(shipType))
         })
 
         this.isInitialized = true
     }
 
-    /** Schedule the theme on the transport. Returns event ids for clearing. */
-    private scheduleTheme(): number[] {
-        const [lead, pad, bass] = this.synthChains.get('cruise')?.instruments ?? []
+    /** Schedule a song on the transport, on the harbor-theme instruments. Returns event ids for clearing. */
+    private scheduleSong(song: Song | null): number[] {
+        if (!song) return []
+        const [lead, pad, bass] = this.synthChains.get(HARBOR_THEME_SHIP)?.instruments ?? []
         return [
-            ...scheduleLoop(transport, THEME_CHORDS, 16, (_beat, chord, time) => {
-                lead?.play(chord.notes, '1n', { at: time })
-                pad?.play(chord.notes, '2n', { velocity: 0.6, at: time })
+            ...scheduleLoop(transport, song.chords, song.chordLoopBeats, (_beat, chord, time) => {
+                lead?.play([...chord.notes], '1n', { at: time })
+                pad?.play([...chord.notes], '2n', { velocity: 0.6, at: time })
             }),
-            scheduleSequence(transport, THEME_BASS, 1, (_beat, note, time) => {
+            scheduleSequence(transport, song.bass, song.bassStepBeats, (_beat, note, time) => {
                 bass?.play(note, '2n', { at: time })
             }),
         ]
@@ -123,7 +80,7 @@ class MusicSystem {
             ...DRY_MUSIC_BUS,
             ...bus,
             delaySeconds: delayBeats * (60 / bpm),
-            room: ROOM_BY_SHIP[shipType],
+            room: SHIPS[shipType].audio.room,
             roomMix,
         })
     }
@@ -133,7 +90,7 @@ class MusicSystem {
     // =========================================================================
 
     getBandInfo(shipType: ShipType): BandInfo {
-        return getBandInfo(shipType)
+        return SHIPS[shipType].audio.band
     }
 
     /**
@@ -141,14 +98,15 @@ class MusicSystem {
      * multiplayer path passes simTime so every peer lands on the same beat).
      */
     async startMusic(shipType: ShipType, offsetSeconds = 0) {
-        await this.initializeAudio()
-        const bpm = BPM_BY_SHIP[shipType]
+        await Promise.all([this.initializeAudio(), loadShipContent()])
+        const bpm = SHIPS[shipType].audio.bpm
+        const song = getShipContent(shipType)?.song ?? getShipContent(HARBOR_THEME_SHIP)?.song ?? null
 
         this.clearScheduled()
         this.currentShip = shipType
         transport.bpm = bpm
         this.applyBus(shipType, bpm)
-        this.scheduledEvents = this.scheduleTheme()
+        this.scheduledEvents = this.scheduleSong(song)
         transport.start({ clock: 'sim', atBeat: Math.max(0, offsetSeconds) * (bpm / 60) })
     }
 
@@ -187,7 +145,7 @@ class MusicSystem {
         return ''
     }
 
-    getLyrics(shipType: ShipType): LyricEntry[] {
+    getLyrics(shipType: ShipType): readonly LyricEntry[] {
         return this.lyrics.get(shipType) || []
     }
 

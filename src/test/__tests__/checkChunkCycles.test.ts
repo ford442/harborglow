@@ -107,4 +107,28 @@ describe('check-chunk-cycles', () => {
     expect(output).toContain('vendor-3d-core-AAAAAAAA.js -> index-AAAAAAAA.js')
     expect(output).toContain('static import cycle')
   })
+
+  it("allows a vendor chunk to import Vite's preload helper when it is its own leaf chunk", () => {
+    // Emitted as preload-helper-*.js once more than one chunk needs __vitePreload.
+    chunks({
+      'preload-helper-AAAAAAAA.js': 'const p=(f)=>f();export{p as t}',
+      'index-AAAAAAAA.js': 'import{t as U}from"./preload-helper-AAAAAAAA.js";U(()=>import("./vendor-3d-rapier-AAAAAAAA.js"));export{}',
+      'vendor-3d-rapier-AAAAAAAA.js': 'import{t as U}from"./preload-helper-AAAAAAAA.js";U(()=>import("./compat-AAAAAAAA.js"));export{}',
+      'compat-AAAAAAAA.js': 'export{}',
+    })
+    const { status, output } = runGuard()
+    expect(output).toContain('check-chunk-cycles: OK')
+    expect(status).toBe(0)
+  })
+
+  it('fails when a leaf helper chunk imports an app chunk', () => {
+    chunks({
+      'index-AAAAAAAA.js': 'const p=1;export{p as t}',
+      'preload-helper-AAAAAAAA.js': 'import{t}from"./index-AAAAAAAA.js";export{t}',
+      'vendor-3d-core-AAAAAAAA.js': 'import{t}from"./preload-helper-AAAAAAAA.js";export{}',
+    })
+    const { status, output } = runGuard()
+    expect(status).toBe(1)
+    expect(output).toContain('leaf helper chunk imports an app chunk: preload-helper-AAAAAAAA.js -> index-AAAAAAAA.js')
+  })
 })

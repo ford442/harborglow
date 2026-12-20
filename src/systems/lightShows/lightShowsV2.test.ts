@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { lightShowRegistry, lightShowRegistryV2, authoredShowsV2, getLightShowV2, SHIP_BPM, PRESET_LOOP_BEATS } from './index'
+import { lightShowRegistry, lightShowRegistryV2, getAuthoredShowsV2, getLightShowV2, SHIP_BPM, PRESET_LOOP_BEATS } from './index'
 import { migrateShowV1toV2 } from './migrate'
 import type { LightCue, LightShowV2 } from './types'
 import type { ShipType } from '../../store/gameStoreTypes'
+
+const authoredShowsV2 = getAuthoredShowsV2()
 
 const shipTypes = Object.keys(SHIP_BPM) as ShipType[]
 const migratedShipTypes = shipTypes.filter((t) => !authoredShowsV2[t])

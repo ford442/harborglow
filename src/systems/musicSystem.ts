@@ -3,8 +3,5 @@
 // This file re-exports the modularized music system
 // =============================================================================
 
-export type { LyricEntry, BandInfo } from './music'
-export { getBandInfo } from './music'
-export { getLyrics, getAllLyrics } from './music'
-export { createSynthChain } from './music'
+export type { LyricEntry, BandInfo } from '../ships/types'
 export { musicSystem, MusicSystem } from './music'

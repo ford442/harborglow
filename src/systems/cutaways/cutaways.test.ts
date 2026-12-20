@@ -1,23 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import {
-  getCutawayPlan,
-  DEFAULT_CUTAWAY_PLAN,
-  oilTankerCutaway,
-  cruiseCutaway,
-  containerCutaway,
-  bulkCutaway,
-  lngCutaway,
-  roroCutaway,
-  researchCutaway,
-  droneshipCutaway,
-  ferryCutaway,
-  trawlerCutaway,
-  horizonCutaway,
-  fireboatCutaway,
-  icebreakerCutaway,
-} from './index'
+import { getCutawayPlan, DEFAULT_CUTAWAY_PLAN } from './index'
 import { CutawayCue } from './types'
-import { ShipType } from '../../store/gameStoreTypes'
+import { SHIP_TYPES, type ShipType } from '../../ships/registry'
+import { cutaway as oilTankerCutaway } from '../../ships/content/tanker'
+import { cutaway as cruiseCutaway } from '../../ships/content/cruise'
 
 const CUE_LOOP_BEATS = 32
 
@@ -28,21 +14,7 @@ function assertWithinEnvelope(plan: CutawayCue[], label: string) {
   }
 }
 
-const ALL_SHIP_TYPES: ShipType[] = [
-  'cruise',
-  'container',
-  'tanker',
-  'bulk',
-  'lng',
-  'roro',
-  'research',
-  'droneship',
-  'ferry',
-  'trawler',
-  'horizon',
-  'fireboat',
-  'icebreaker',
-]
+const ALL_SHIP_TYPES: readonly ShipType[] = SHIP_TYPES
 
 describe('getCutawayPlan', () => {
   it('returns a non-default authored plan for every ship type', () => {
@@ -68,21 +40,7 @@ describe('getCutawayPlan', () => {
 })
 
 describe('CutawayPlan invariants', () => {
-  const authored: Array<[ShipType, CutawayCue[]]> = [
-    ['tanker', oilTankerCutaway],
-    ['cruise', cruiseCutaway],
-    ['container', containerCutaway],
-    ['bulk', bulkCutaway],
-    ['lng', lngCutaway],
-    ['roro', roroCutaway],
-    ['research', researchCutaway],
-    ['droneship', droneshipCutaway],
-    ['ferry', ferryCutaway],
-    ['trawler', trawlerCutaway],
-    ['horizon', horizonCutaway],
-    ['fireboat', fireboatCutaway],
-    ['icebreaker', icebreakerCutaway],
-  ]
+  const authored: Array<[ShipType, CutawayCue[]]> = SHIP_TYPES.map((type) => [type, getCutawayPlan(type)])
 
   it('keeps DEFAULT_CUTAWAY_PLAN within the 32-beat envelope', () => {
     assertWithinEnvelope(DEFAULT_CUTAWAY_PLAN, 'default')

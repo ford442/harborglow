@@ -12,7 +12,8 @@
 // 7. Emissions Capture Barges - Giant exhaust processing systems
 // =============================================================================
 
-import { useGameStore, Ship, ShipType } from '../store/useGameStore'
+import { useGameStore, Ship } from '../store/useGameStore'
+import { SHIPS } from '../ships/registry'
 import { harborEventSystem } from './eventSystem/HarborEventSystem'
 import { simNowMs } from './sim/SimContext'
 
@@ -118,12 +119,6 @@ export const TECH_CONFIGS: Record<ExperimentalTechType, {
 // =============================================================================
 // TECH SYSTEM CLASS
 // =============================================================================
-
-export const TECH_UPGRADE_COUNTS: Record<ShipType, number> = {
-    cruise: 8, container: 10, tanker: 8, bulk: 9,
-    lng: 10, roro: 8, research: 7, droneship: 6,
-    ferry: 4, trawler: 4, horizon: 4, fireboat: 6, icebreaker: 8
-}
 
 class ExperimentalTechSystem {
     private activeTech: Map<string, ExperimentalTech> = new Map()
@@ -249,10 +244,8 @@ class ExperimentalTechSystem {
         const ship = state.ships.find(s => s.id === shipId)
         if (!ship) return 0
         
-        const upgradeCounts = TECH_UPGRADE_COUNTS
-        
         const installed = state.installedUpgrades.filter(u => u.shipId === shipId).length
-        return (installed / upgradeCounts[ship.type]) * 100
+        return (installed / SHIPS[ship.type].upgradeTarget) * 100
     }
 
     // ========================================================================

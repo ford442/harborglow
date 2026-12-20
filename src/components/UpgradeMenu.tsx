@@ -4,7 +4,7 @@ import { useSampledCraneKinematics } from '../systems/crane/craneKinematics'
 import { musicSystem } from '../systems/musicSystem'
 import { lightingSystem } from '../systems/lightingSystem'
 import { triggerUpgradeCinematic } from '../systems/cinematicSystem'
-import { UPGRADE_CONFIGS, shipTypeLabels, shipTypeColors } from './upgrade/upgradeConfigs'
+import { SHIPS } from '../ships/registry'
 import { ParticleBurst, ShipFullyUpgradedCelebration, useUpgradeSounds } from './VisualFeedback'
 import { useCompletionGlow } from '../hooks/useCompletionGlow'
 import * as THREE from 'three'
@@ -112,7 +112,7 @@ function UpgradeMenuInner({ currentShip }: { currentShip: any }) {
         }
 
         const shipUpgrades = installedUpgrades.filter((u: any) => u.shipId === currentShip.id)
-        const totalUpgrades = UPGRADE_CONFIGS[currentShip.type as ShipType].length
+        const totalUpgrades = SHIPS[currentShip.type as ShipType].upgrades.length
         const allInstalled = shipUpgrades.length >= totalUpgrades
 
         if (allInstalled && !showBandReveal && !showCelebration) {
@@ -207,12 +207,12 @@ function UpgradeMenuInner({ currentShip }: { currentShip: any }) {
 
     const currentVersion = currentShip.version || '1.0'
     const isMaxVersion = currentVersion === '2.0'
-    const upgradeOptions = UPGRADE_CONFIGS[currentShip.type as ShipType]
+    const upgradeOptions = SHIPS[currentShip.type as ShipType].upgrades
     const shipUpgrades = installedUpgrades.filter((u: any) => u.shipId === currentShip.id)
     const installedPartNames = new Set(shipUpgrades.map((u: any) => u.partName))
     const availableUpgrades = upgradeOptions.filter((opt: any) => !installedPartNames.has(opt.partName))
     const progress = (shipUpgrades.length / upgradeOptions.length) * 100
-    const shipColor = shipTypeColors[currentShip.type as ShipType]
+    const shipColor = SHIPS[currentShip.type as ShipType].display.colors.primary
     const queueableUpgrades = availableUpgrades.filter((opt: any) => selectedForQueue.has(opt.partName))
 
     useEffect(() => {
@@ -393,7 +393,7 @@ function UpgradeMenuInner({ currentShip }: { currentShip: any }) {
                     marginBottom: '12px'
                 }}>
                     <h3 style={{ margin: 0, color: shipColor }}>
-                        {shipTypeLabels[currentShip.type as ShipType]}
+                        {SHIPS[currentShip.type as ShipType].display.name}
                     </h3>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
                         <p style={{ margin: 0, fontSize: '11px', color: '#888' }}>

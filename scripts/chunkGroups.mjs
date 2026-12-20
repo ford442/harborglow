@@ -93,4 +93,13 @@ export const codeSplittingGroups = [
         test: /node_modules[\\/](@react-three[\\/]rapier|@dimforge[\\/]rapier)/,
         priority: 20,
     },
+    // The lazy half of every ship definition (light-show cues, cutaway plans,
+    // songs — src/ships/content/). Each definition loads its own module with a
+    // dynamic import(); grouping them makes that one small chunk, fetched once by
+    // loadShipContent() while the game loads, instead of a request per ship.
+    {
+        name: 'ship-content',
+        test: /src[\\/]ships[\\/]content[\\/]/,
+        priority: 10,
+    },
 ]

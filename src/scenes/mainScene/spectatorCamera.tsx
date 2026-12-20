@@ -1,44 +1,11 @@
-import type { Ship, ShipType } from '../../store/useGameStore'
+import type { Ship } from '../../store/useGameStore'
+import { SHIPS } from '../../ships/registry'
 import type { SpectatorCameraConfig } from './types'
-
-export const SPECTATOR_LABELS: Record<ShipType, string> = {
-    cruise: 'Ocean Symphony',
-    container: 'Neon Stack',
-    tanker: 'Flame Runner',
-    bulk: 'Iron Mountain',
-    lng: 'Cryo Titan',
-    roro: 'Vehicle Voyager',
-    research: 'Deep Discoverer',
-    droneship: 'Of Course I Still Love You',
-    ferry: 'Harbour Light',
-    trawler: 'Saltwater',
-    horizon: 'Meridian',
-    fireboat: 'Harbor Guardian',
-    icebreaker: 'Polar Steel',
-}
-
-export const SPECTATOR_COLORS: Record<ShipType, string> = {
-    cruise: '#ff6b9d',
-    container: '#00d4aa',
-    tanker: '#ff9500',
-    bulk: '#8b4513',
-    lng: '#00ffff',
-    roro: '#ff6b35',
-    research: '#4169e1',
-    droneship: '#ffffff',
-    ferry: '#00cc88',
-    trawler: '#cc8833',
-    horizon: '#3388cc',
-    fireboat: '#ff4422',
-    icebreaker: '#c41e3a',
-}
 
 export function SpectatorOverlay({ ship, remainingTime }: { ship?: Ship; remainingTime: number }) {
     if (!ship) return null
 
-    const labels = SPECTATOR_LABELS
-
-    const colors = SPECTATOR_COLORS
+    const spectator = SHIPS[ship.type].camera.spectator
 
     return (
         <>
@@ -49,15 +16,15 @@ export function SpectatorOverlay({ ship, remainingTime }: { ship?: Ship; remaini
                 background: 'rgba(0,0,0,0.7)',
                 padding: '12px 20px',
                 borderRadius: '8px',
-                border: `2px solid ${colors[ship.type]}`,
+                border: `2px solid ${spectator.color}`,
                 pointerEvents: 'none',
                 zIndex: 100
             }}>
                 <div style={{ fontSize: '10px', color: '#888', textTransform: 'uppercase', letterSpacing: '2px' }}>
                     Spectator Drone
                 </div>
-                <div style={{ fontSize: '18px', fontWeight: 'bold', color: colors[ship.type], marginTop: '4px' }}>
-                    {labels[ship.type]}
+                <div style={{ fontSize: '18px', fontWeight: 'bold', color: spectator.color, marginTop: '4px' }}>
+                    {spectator.label}
                 </div>
                 <div style={{ fontSize: '12px', color: '#aaa', marginTop: '4px' }}>
                     Auto-return in {remainingTime.toFixed(1)}s
@@ -83,7 +50,7 @@ export function SpectatorOverlay({ ship, remainingTime }: { ship?: Ship; remaini
                     transform: 'translate(-50%, -50%)',
                     width: '4px',
                     height: '4px',
-                    backgroundColor: colors[ship.type],
+                    backgroundColor: spectator.color,
                     borderRadius: '50%'
                 }} />
             </div>

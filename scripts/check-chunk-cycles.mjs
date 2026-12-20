@@ -9,7 +9,8 @@
 //   1. any static import cycle among dist/assets/*.js (dynamic `import()` edges
 //      are lazy and may legitimately close a loop, so they never count), and
 //   2. any `vendor-*` chunk that statically imports a non-vendor chunk, except
-//      `rolldown-runtime-*` and `with-selector-*` (shared leaf helpers), and
+//      `rolldown-runtime-*`, `with-selector-*` and `preload-helper-*` (shared
+//      leaf helpers, which may import only vendor chunks and each other), and
 //      the entry chunk when it only supplies Vite's preload helper to a lazily
 //      loaded vendor chunk (see `isPreloadHelperEdge`).
 //
@@ -25,7 +26,8 @@ const assetsDir = process.argv[2] ?? join(root, 'dist', 'assets')
 const STATIC_EDGE = /(?:\bfrom|\bimport)\s*["']\.\/([^"']+\.js)["']/g
 const DYNAMIC_EDGE = /\bimport\s*\(\s*["']\.\/([^"']+\.js)["']/g
 const NAMED_IMPORT = /\bimport\s*\{([^}]*)\}\s*from\s*["']\.\/([^"']+\.js)["']/g
-const LEAF_HELPERS = ['rolldown-runtime-', 'with-selector-']
+// Vite emits `__vitePreload` as `preload-helper-*` when more than one chunk needs it.
+const LEAF_HELPERS = ['rolldown-runtime-', 'with-selector-', 'preload-helper-']
 
 const isVendor = (chunk) => chunk.startsWith('vendor-')
 
@@ -91,10 +93,20 @@ function isPreloadHelperEdge(from, to) {
 
 const problems = []
 
+const isLeafHelper = (chunk) => LEAF_HELPERS.some((prefix) => chunk.startsWith(prefix))
+
+// A leaf helper is only exempt while it stays below the app: one that imports
+// an app chunk could close a cycle through a vendor chunk.
+for (const [from, targets] of staticEdges) {
+  if (!isLeafHelper(from)) continue
+  const appTargets = [...targets].filter((to) => !isVendor(to) && !isLeafHelper(to))
+  if (appTargets.length > 0) problems.push(`  leaf helper chunk imports an app chunk: ${from} -> ${appTargets.join(', ')}`)
+}
+
 for (const [from, targets] of staticEdges) {
   if (!isVendor(from)) continue
   for (const to of targets) {
-    if (isVendor(to) || LEAF_HELPERS.some((prefix) => to.startsWith(prefix))) continue
+    if (isVendor(to) || isLeafHelper(to)) continue
     if (isPreloadHelperEdge(from, to)) continue
     problems.push(`  vendor chunk statically imports an app chunk: ${from} -> ${to}`)
   }

@@ -8,3 +8,8 @@ vi.mock('../systems/audio/AudioRuntime', async (importActual) => ({
   ...(await importActual<typeof import('../systems/audio/AudioRuntime')>()),
   audioRuntime: createAudioRuntimeMock(),
 }))
+
+// Ship light shows, cutaways and songs load lazily (src/ships/content.ts); the
+// app loads them before the game shell renders, so every suite starts loaded too.
+const { loadShipContent } = await import('../ships/content')
+await loadShipContent()

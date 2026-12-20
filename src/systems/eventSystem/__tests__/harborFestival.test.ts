@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useGameStore, UPGRADE_TARGETS, type ShipType } from '../../../store/useGameStore'
+import { useGameStore, type ShipType } from '../../../store/useGameStore'
+import { SHIPS } from '../../../ships/registry'
 import { simScheduler } from '../../sim/FixedStepScheduler'
 import { bootHeadlessRegistry, hashSimSnapshot, resetDeterministicSystems, stepHeadless } from '../../sim/headless'
 import { applyReplayInput } from '../../sim/applyInput'
@@ -42,7 +43,7 @@ function stepUntil(phase: FestivalPhase, maxTicks = MAX_TICKS): number {
 
 /** Install every rig the ship needs, as the replay log would. */
 function installAll(shipId: string, type: ShipType) {
-  for (let i = 0; i < UPGRADE_TARGETS[type]; i++) {
+  for (let i = 0; i < SHIPS[type].upgradeTarget; i++) {
     input('upgrade.install', { shipId, partName: `rig${i}` })
   }
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { Ship } from '../store/useGameStore'
 import { useGameStore, selectIsShipFullyUpgraded } from '../store/useGameStore'
+import { SHIPS } from '../ships/registry'
 import { lightingSystem } from '../systems/lightingSystem'
 
 interface AccentLight {
@@ -29,22 +30,8 @@ interface NightShipLayout {
     accents: AccentLight[]
 }
 
-export function getShipBeamEstimate(ship: Ship): number {
-    switch (ship.type) {
-        case 'lng': return 9.5
-        case 'bulk': return 8.5
-        case 'container': return 7.5
-        case 'tanker': return 7.2
-        case 'roro': return 6.2
-        case 'cruise': return 6
-        case 'research': return 4.8
-        case 'droneship': return 4
-        case 'ferry': return 4.2
-        case 'trawler': return 3.6
-        case 'horizon': return 4.6
-        case 'fireboat': return 3.2
-        case 'icebreaker': return 8.8
-    }
+function getShipBeamEstimate(ship: Ship): number {
+    return SHIPS[ship.type].model.beam
 }
 
 function sampleLine(count: number, start: number, end: number): number[] {

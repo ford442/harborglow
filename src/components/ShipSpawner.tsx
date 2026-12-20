@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { recordHostInput } from '../systems/sim/hostInput'
 import { ShipType, useGameStore } from '../store/useGameStore'
+import { SHIPS, SHIP_TYPES } from '../ships/registry'
 import { GLASSMORPHISM, SHIP_COLORS } from './DesignSystem'
 import { RippleButton, SpawnSplash } from './InteractiveFeedback'
 
@@ -18,88 +19,11 @@ interface ShipTypeConfig {
   icon: string
 }
 
-export const SPAWNER_MENU: ShipTypeConfig[] = [
-  {
-    type: 'cruise',
-    label: 'Mega Cruise Liner',
-    shortLabel: 'Cruise',
-    description: 'Orchestral music with choir synth',
-    musicStyle: '"Ocean Symphony"',
-    icon: '🚢'
-  },
-  {
-    type: 'container',
-    label: 'Ultra Container Vessel',
-    shortLabel: 'Container',
-    description: 'Future bass and techno beats',
-    musicStyle: '"Neon Stack"',
-    icon: '⬛'
-  },
-  {
-    type: 'tanker',
-    label: 'VLCC Oil Tanker',
-    shortLabel: 'Tanker',
-    description: 'Industrial dubstep and metal',
-    musicStyle: '"Flame Runner"',
-    icon: '⛽'
-  },
-  {
-    type: 'bulk',
-    label: 'Capesize Bulk Carrier',
-    shortLabel: 'Bulk',
-    description: 'Industrial metal and hard rock',
-    musicStyle: '"Iron Mountain"',
-    icon: '⛰️'
-  },
-  {
-    type: 'lng',
-    label: 'Q-Max LNG Carrier',
-    shortLabel: 'LNG',
-    description: 'Cryogenic ambient techno',
-    musicStyle: '"Cryo Titan"',
-    icon: '❄️'
-  },
-  {
-    type: 'roro',
-    label: 'Roll-on/Roll-off Ferry',
-    shortLabel: 'Ro-Ro',
-    description: 'Synthwave driving rock',
-    musicStyle: '"Vehicle Voyager"',
-    icon: '🚗'
-  },
-  {
-    type: 'research',
-    label: 'Research Vessel',
-    shortLabel: 'Research',
-    description: 'Scientific ambient soundscape',
-    musicStyle: '"Deep Discoverer"',
-    icon: '🔬'
-  },
-  {
-    type: 'droneship',
-    label: 'Space Recovery Drone Ship',
-    shortLabel: 'Drone',
-    description: 'Space ambient electronic',
-    musicStyle: '"OCISLY"',
-    icon: '🚀'
-  },
-  {
-    type: 'fireboat',
-    label: 'Harbor Fireboat',
-    shortLabel: 'Fireboat',
-    description: 'Emergency siren techno with water-cannon lights',
-    musicStyle: '"Rescue Pulse"',
-    icon: '🚒'
-  },
-  {
-    type: 'icebreaker',
-    label: 'Nuclear Icebreaker Yamal',
-    shortLabel: 'Icebreaker',
-    description: 'Industrial arctic convoy with ice-cyan rigs',
-    musicStyle: '"Polar Steel"',
-    icon: '🧊'
-  }
-]
+// Menu cards come from each definition's display.menu (null keeps a type out).
+const SPAWNER_MENU: ShipTypeConfig[] = SHIP_TYPES.flatMap((type) => {
+  const { name, menu } = SHIPS[type].display
+  return menu ? [{ type, label: name, ...menu }] : []
+})
 
 export default function ShipSpawner() {
   const [spawning, setSpawning] = useState<ShipType | null>(null)
@@ -121,21 +45,9 @@ export default function ShipSpawner() {
   }
 
   // Count ships of each type
-  const shipCounts = {
-    cruise: ships.filter(s => s.type === 'cruise').length,
-    container: ships.filter(s => s.type === 'container').length,
-    tanker: ships.filter(s => s.type === 'tanker').length,
-    bulk: ships.filter(s => s.type === 'bulk').length,
-    lng: ships.filter(s => s.type === 'lng').length,
-    roro: ships.filter(s => s.type === 'roro').length,
-    research: ships.filter(s => s.type === 'research').length,
-    droneship: ships.filter(s => s.type === 'droneship').length,
-    ferry: ships.filter(s => s.type === 'ferry').length,
-    trawler: ships.filter(s => s.type === 'trawler').length,
-    horizon: ships.filter(s => s.type === 'horizon').length,
-    fireboat: ships.filter(s => s.type === 'fireboat').length,
-    icebreaker: ships.filter(s => s.type === 'icebreaker').length
-  }
+  const shipCounts = Object.fromEntries(
+    SHIP_TYPES.map((type) => [type, ships.filter((s) => s.type === type).length]),
+  ) as Record<ShipType, number>
 
   return (
     <>

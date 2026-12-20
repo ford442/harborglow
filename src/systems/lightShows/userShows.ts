@@ -5,7 +5,7 @@
 // read and write it (the desk used to keep its own copy in the game save — see
 // importLegacyAuthoredShows for the one-time migration).
 //
-// Persistence is a `Record<ShipType, LightShowV2>` under its own localStorage
+// Persistence is one `{ [shipType]: LightShowV2 }` object under its own localStorage
 // key, deliberately NOT in the game save: shows are authored content, not
 // progress, so a save-version bump (loadGameState returns null on mismatch,
 // #261) or New Game must never take them (docs/systems/LIGHT_SHOWS.md, "Save

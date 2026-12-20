@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore, Ship, ShipType } from '../../store/useGameStore'
+import { SHIPS } from '../../ships/registry'
 import { getAudioAnalysisData } from '../../systems/audioVisualSync'
 import {
   topBarStyle,
@@ -24,22 +25,6 @@ import {
 interface TopBarProps {
   currentShip?: Ship
   ships: Ship[]
-}
-
-export const TOPBAR_SHIP_COLORS: Record<ShipType, string> = {
-  cruise: '#ff6b9d',
-  container: '#00d4aa',
-  tanker: '#ff9500',
-  bulk: '#8b4513',
-  lng: '#00bfff',
-  roro: '#9b59b6',
-  research: '#2ecc71',
-  droneship: '#34495e',
-  ferry: '#00cc88',
-  trawler: '#cc8833',
-  horizon: '#3388cc',
-  fireboat: '#ff3333',
-  icebreaker: '#c41e3a',
 }
 
 export default function TopBar({ currentShip, ships }: TopBarProps) {
@@ -107,7 +92,7 @@ export default function TopBar({ currentShip, ships }: TopBarProps) {
 
   const cameraLabel = useMemo(() => formatCameraMode(displayCameraMode), [displayCameraMode])
   
-  const shipColors = TOPBAR_SHIP_COLORS
+  const shipColor = (type: ShipType) => SHIPS[type].display.colors.primary
   
   return (
     <div style={topBarStyle}>
@@ -116,8 +101,8 @@ export default function TopBar({ currentShip, ships }: TopBarProps) {
           <div 
             style={{
               ...currentShipBadgeStyle,
-              borderColor: shipColors[currentShip.type],
-              boxShadow: `0 0 20px ${shipColors[currentShip.type]}30`,
+              borderColor: shipColor(currentShip.type),
+              boxShadow: `0 0 20px ${shipColor(currentShip.type)}30`,
             }}
             onClick={() => setShowShipList(!showShipList)}
           >

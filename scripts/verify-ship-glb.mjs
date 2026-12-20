@@ -4,7 +4,7 @@
  * decode, no glTF library, no network. Checks: file exists, root name,
  * Empty_HP_* hardpoints, emissive_/glow_ names, attachment socket resolution
  * (shared with the runtime), draw-call budgets, banned compression extensions,
- * SHIP_MODEL_FILENAMES vs disk, icebreaker exist-gate, gzip size budgets.
+ * Ship definitions' model.glb vs disk, icebreaker exist-gate, gzip size budgets.
  *
  * Usage: node scripts/verify-ship-glb.mjs
  */
@@ -176,11 +176,11 @@ function verify(shipId) {
 }
 
 function verifyFilenameMapOnDisk(filenamesMap) {
-  console.log('\nSHIP_MODEL_FILENAMES vs public/models/')
+  console.log('\nShip definitions model.glb vs public/models/')
   for (const [shipType, filename] of Object.entries(filenamesMap)) {
     const filePath = path.join(MODELS_DIR, filename)
     if (!fs.existsSync(filePath)) {
-      console.error(`✗ ${shipType}: SHIP_MODEL_FILENAMES lists ${filename} but file is missing`)
+      console.error(`✗ ${shipType}: definitions/${shipType}.ts model.glb is ${filename} but the file is missing`)
       failed++
     } else {
       console.log(`✓ ${shipType} → ${filename}`)
@@ -198,7 +198,7 @@ function verifyIcebreakerExistGate(filenamesMap) {
   if (!filePresent) {
     let ok = true
     if (inMap) {
-      console.error('✗ icebreaker is in SHIP_MODEL_FILENAMES but public/models/icebreaker.glb is absent')
+      console.error('✗ definitions/icebreaker.ts sets model.glb but public/models/icebreaker.glb is absent')
       failed++
       ok = false
     }
@@ -214,10 +214,10 @@ function verifyIcebreakerExistGate(filenamesMap) {
   }
 
   if (filenamesMap.icebreaker !== 'icebreaker.glb') {
-    console.error("✗ icebreaker.glb present but SHIP_MODEL_FILENAMES must include icebreaker: 'icebreaker.glb'")
+    console.error("✗ icebreaker.glb present but definitions/icebreaker.ts must set model.glb: 'icebreaker.glb'")
     failed++
   } else {
-    console.log("✓ SHIP_MODEL_FILENAMES.icebreaker = 'icebreaker.glb'")
+    console.log("✓ definitions/icebreaker.ts model.glb = 'icebreaker.glb'")
   }
 
   if (!hasModelBlock) {
