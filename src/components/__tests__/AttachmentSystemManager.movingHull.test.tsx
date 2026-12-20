@@ -230,3 +230,26 @@ describe('bind → install on a hull whose motion is NOT in the store (published
     expect(installed()).toHaveLength(0)
   })
 })
+
+describe('regression guard for the relative-speed gate (static hull)', () => {
+  // The gate now counts the magnet's own pull (it must, to let it track a hull). It must
+  // not bring back 426e73d's self-cancelling bind: from any approach inside the snap
+  // radius (the magnet pulls XZ only, so vertical offsets start inside installDistance)
+  // the pull -> bind -> install is one lock cue, one install.
+  it.each([0.5, 1.5, 2.5, 3.5, 4.5])('static hull, grab from %f m: one bind, one lock cue', (d) => {
+    useGameStore.setState({ twistlockEngaged: true })
+    getCraneKinematics().setSpreaderPos({ x: 10 + d, y: 10, z: 0 })
+    expect(runUntilInstalled(240)).not.toBeNull()
+    expect(playInstallationLock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['1.8 m above', 0, 1.8, 0], ['4 m along z', 0, 0, 4], ['diagonal', 3, 1, 3]])(
+    'static hull, grab from %s: one bind, one lock cue',
+    (_n, dx, dy, dz) => {
+      useGameStore.setState({ twistlockEngaged: true })
+      getCraneKinematics().setSpreaderPos({ x: 10 + dx, y: 10 + dy, z: dz })
+      expect(runUntilInstalled(240)).not.toBeNull()
+      expect(playInstallationLock).toHaveBeenCalledTimes(1)
+    },
+  )
+})

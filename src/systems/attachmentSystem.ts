@@ -8,6 +8,7 @@ import { useSampledCraneKinematics } from './crane/craneKinematics'
 import { calcMagneticFalloff } from '../utils/physicsMath'
 import { swaySystem } from './swaySystem'
 import { recordHostInput } from './sim/hostInput'
+import { getAttachPointWorldPosition } from './attachmentSystemHullPose'
 
 // Attachment point states
 export type AttachmentState = 'available' | 'hovered' | 'snapping' | 'installing' | 'installed'
@@ -188,11 +189,7 @@ export function findNearestAttachmentPoint(
   
   ships.forEach(ship => {
     ship.attachmentPoints?.forEach(point => {
-      const pointWorldPos: [number, number, number] = [
-        ship.position[0] + point.position[0],
-        ship.position[1] + point.position[1],
-        ship.position[2] + point.position[2],
-      ]
+      const pointWorldPos = getAttachPointWorldPosition(ship, point)
       
       const distance = distance3D(pointWorldPos, [cranePosition.x, cranePosition.y, cranePosition.z])
       
@@ -235,11 +232,7 @@ export function getVisibleAttachmentPoints(
   
   ships.forEach(ship => {
     ship.attachmentPoints?.forEach(point => {
-      const pointWorldPos: [number, number, number] = [
-        ship.position[0] + point.position[0],
-        ship.position[1] + point.position[1],
-        ship.position[2] + point.position[2],
-      ]
+      const pointWorldPos = getAttachPointWorldPosition(ship, point)
       
       // Check distance from camera (visibility)
       const distFromCamera = distance3D(pointWorldPos, cameraPosition)
@@ -384,11 +377,7 @@ export function findBindCandidate(
 
   for (const ship of ships) {
     for (const point of ship.attachmentPoints || []) {
-      const pointWorldPos: [number, number, number] = [
-        ship.position[0] + point.position[0],
-        ship.position[1] + point.position[1],
-        ship.position[2] + point.position[2],
-      ]
+      const pointWorldPos = getAttachPointWorldPosition(ship, point)
 
       const distance = distance3D(pointWorldPos, [cranePosition.x, cranePosition.y, cranePosition.z])
 
@@ -422,11 +411,7 @@ export function checkInstallationTrigger(
 
   for (const ship of ships) {
     for (const point of ship.attachmentPoints || []) {
-      const pointWorldPos: [number, number, number] = [
-        ship.position[0] + point.position[0],
-        ship.position[1] + point.position[1],
-        ship.position[2] + point.position[2],
-      ]
+      const pointWorldPos = getAttachPointWorldPosition(ship, point)
 
       const distance = distance3D(pointWorldPos, [cranePosition.x, cranePosition.y, cranePosition.z])
 
