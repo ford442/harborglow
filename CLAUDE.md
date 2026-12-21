@@ -105,7 +105,7 @@ HarborGlow follows a modular architecture with clear separation of concerns:
    - **Camera/UI**: `cameraSystem.ts`, `audioVisualSync.ts`, `trainingSystem.ts`; cabin dashboard feed resolvers + smoothing in `dashboard/` (pure; see [docs/systems/DASHBOARD.md](docs/systems/DASHBOARD.md))
    - **Light shows**: `lightShows/` (per-ship V1 cue presets migrated to V2, rig groups, perform pads) — see [docs/systems/LIGHT_SHOWS.md](docs/systems/LIGHT_SHOWS.md); untrusted input validated by `src/schemas/` (lazy-load only; `saveGame.ts` is the one static import, see docs/STORE.md)
    - **Share links**: `share/` (`.hgshow` / URL-fragment show documents → spectator playback) — see [docs/systems/SHARE_LINKS.md](docs/systems/SHARE_LINKS.md)
-   - **Crane**: `cranePhysics.ts` + pure `crane/craneKinematics.ts`
+   - **Crane**: `cranePhysics.ts` + pure `crane/craneKinematics.ts`; grab flow in `crane/grabController.ts` (driven by `AttachmentSystemManager`), headless grab scenarios + metrics (`crane/grabScenario.ts`, overlay `?grabMetrics=1`) — see [docs/systems/GRAB_METRICS.md](docs/systems/GRAB_METRICS.md)
    - **Multiplayer**: `multiplayerSystem.ts` (WebRTC host ↔ spectators; seed + input-log sync per DETERMINISM.md)
 
 5. **UI Components** (`src/components/`)
