@@ -38,6 +38,7 @@ import { getFrameBudgetSnapshot } from './rendering/frameBudgetState'
 import { rigLightCount } from './scenes/lightRigs/rigLightPool'
 import type { QualityMode } from './store/gameStoreDomainTypes'
 import TrainingHUD from './components/TrainingHUD'
+import GrabMetricsOverlay from './components/GrabMetricsOverlay'
 
 /** Wait before re-probing after a device loss (driver resets take a moment). */
 const DEVICE_LOSS_REPROBE_DELAY_MS = 300
@@ -355,6 +356,8 @@ export default function GameShell({
           onComplete={onCompleteTrainingModule}
         />
       )}
+
+      <GrabMetricsOverlay />
 
       <Leva collapsed={true} titleBar={{ title: 'Harbor Controls' }} flat />
     </ErrorBoundary>
