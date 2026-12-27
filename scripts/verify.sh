@@ -4,7 +4,7 @@
 #
 # Usage:
 #   npm run verify        # full gate sequence
-#   npm run verify:fast   # lockfile + typecheck + lint only
+#   npm run verify:fast   # lockfile + check:wasm + typecheck + lint only
 # =============================================================================
 
 set -euo pipefail
@@ -26,9 +26,9 @@ npm run verify — local CI merge gates (7 of 8), plus check-duplicate-assets
   ALSO RUNS: check-duplicate-assets (local-only, not a CI job — fails on any
              two files under public/ sharing a sha256)
 
-  SKIPPED: gate-wasm (Emscripten rebuild + git diff public/wasm)
-           If you changed cpp/ or public/wasm/, run gate-wasm steps from
-           AGENTS.md before pushing.
+  SKIPPED: gate-wasm (Emscripten rebuild + git diff public/wasm).
+           check:wasm does run; if it fails after a cpp/ change, run the
+           "WASM rebuild" workflow (AGENTS.md § Committed WASM).
 =============================================================================
 BANNER
 }
@@ -66,6 +66,8 @@ banner
 check_node_major
 
 step "gate-lockfile (check-lockfile)" bash scripts/check-lockfile.sh
+# Needs no emsdk, so a cpp/ change without a WASM rebuild fails in seconds.
+step "gate-wasm subset (check:wasm)" npm run check:wasm
 step "check-duplicate-assets (check:duplicate-assets)" npm run check:duplicate-assets
 step "gate-typecheck (typecheck)" npm run typecheck
 step "gate-typecheck (typecheck:tests)" npm run typecheck:tests
