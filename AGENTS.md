@@ -580,19 +580,21 @@ Why: `gate-wasm` rebuilds `public/wasm` with the emsdk pinned in `ci.yml` and fa
 How to change the audio engine:
 
 1. Edit `cpp/**` (or `scripts/wasm-exports.mjs`) on your branch. Test locally however you like, including `npm run build:wasm`, but **do not stage `public/wasm/`** — `git checkout -- public/wasm` before committing. `npm run check:wasm` will report the source digest as stale until step 3; that is expected.
-2. Push the branch **to this repository**. The workflow checks out and pushes with the repo's own token, so branches on forks are not supported.
+2. Push the branch **to this repository**. The workflow checks out and pushes with the repo's own token, so branches on forks are not supported. With the opt-in pre-push hook installed, use `git push --no-verify` here: `verify` fails until step 3 has run.
 3. Run the **WASM rebuild** workflow (Actions → *WASM rebuild* → *Run workflow*, input `branch` = your branch; or `gh workflow run wasm-rebuild.yml -f branch=<your-branch>`). It rebuilds with the pinned emsdk, runs the native tests and `check:wasm`, and pushes a `chore(wasm): rebuild public/wasm …` commit to your branch when the bytes changed.
 4. Pull the bot commit. A push made with the default `GITHUB_TOKEN` does not trigger CI, and re-running the PR's existing Actions run does not help: a re-run reuses that run's original SHA and never sees the bot commit. Push a new commit to the branch (or dispatch a fresh run against it) and confirm the new run's head SHA is the bot commit or a descendant of it before trusting its `gate-wasm` result.
 5. If the workflow's push was refused, download its `public-wasm-<version>` artifact and `git apply` the `public-wasm.patch` it contains (a binary patch, so it also carries deleted files) on a checkout of the same branch head, as the step summary describes. Then run `ALLOW_WASM_BINARY_DRIFT=1 npm run check:wasm` — the override is correct here because the bytes were built and checked by CI, and the drift guard exists to reject *local* builds — and commit the result with `git add -A public/wasm`.
+
+A stale binary does not fail loudly in the game — `AudioRuntime` falls back to native Web Audio. `src/systems/audio/__tests__/committedWasm.test.ts` therefore instantiates both committed shared engine binaries and compares their protocol version and command size with `audioProtocol.ts`. It needs no emsdk and stays red between a protocol change and step 3.
 
 Bumping the emsdk pin is the same flow: change `version:` under `setup-emsdk` in `ci.yml`, push, run the workflow. The drift guard treats a pin change as a source change.
 - **`e2e-visual`** — Playwright + Chromium (CI only, path-filtered on PRs)
 
 The lockfile step uses `npm ci --dry-run` (npm 10 semantics; npm 11 alone may miss incomplete lockfiles). Host npm ≥ 11 triggers an automatic `npx npm@10.9.2` for that step only.
 
-`ALLOW_MISSING_EMSDK=1` is set for the build step so contributors without Emscripten get the same skip CI uses; verify prints a banner that WASM rebuild was not checked.
+`ALLOW_MISSING_EMSDK=1` is set for the build step so contributors without Emscripten get the same skip CI uses; verify runs `check:wasm` but prints a banner that the WASM rebuild itself was not checked.
 
-**Faster subset** (~30–60s): `npm run verify:fast` — lockfile + typecheck + lint only (skips test, smoke, build).
+**Faster subset** (~30–60s): `npm run verify:fast` — lockfile + `check:wasm` + typecheck + lint only (skips test, smoke, build).
 
 **Opt-in pre-push hook** (nothing committed under `.git/hooks/`):
 
